@@ -7,7 +7,9 @@ import {
   createCelestialMandala,
   createPencilTree,
   createMoteObject,
-  createFlyingBirds
+  createFlyingBirds,
+  createNightSky,
+  createShootingStarAndComet
 } from './pencilGeometry.js';
 
 /**
@@ -23,6 +25,8 @@ export class WorldManager {
     this.motes = [];
     this.birds = null;
     this.celestialMandala = null;
+    this.nightSky = null;
+    this.shootingSky = null;
     this.terrain = null;
     this.grass = null;
 
@@ -30,10 +34,17 @@ export class WorldManager {
       motesCollected: 0,
       treesRestored: 0,
       totalDormantTrees: 0,
-      currentBiome: 'Dual Chromatic Avenue',
+      currentBiome: 'Avenida Bicromática',
     };
 
+    // Day / Night cycle state:
+    // Total cycle 480s (8.0 min): Night = 330s (~5.5 min), Day = 150s (~2.5 min)
+    this.cycleDuration = 480.0;
+    this.cycleTime = 60.0; // Start comfortably in the middle of the starry night
+    this.nightFactor = 1.0;
     this.isDayMode = false;
+    this.lastDayModeState = false;
+
     this.nearbyDormantTree = null;
 
     // Callbacks for UI updates
@@ -53,18 +64,26 @@ export class WorldManager {
     this.grass = createGrassField(900, 200);
     this.scene.add(this.grass);
 
-    // 2. Celestial Mandala in the sky
+    // 2. Celestial Mandala in the sky (Horizon position, touching ground plane, with orbital beads)
     this.celestialMandala = createCelestialMandala();
     this.scene.add(this.celestialMandala);
 
-    // 3. Flying Birds
+    // 3. Realistic Hand-Sketched Night Sky Stars
+    this.nightSky = createNightSky(380);
+    this.scene.add(this.nightSky.group);
+
+    // 4. Sketched Shooting Stars & Ceremonial Comet
+    this.shootingSky = createShootingStarAndComet();
+    this.scene.add(this.shootingSky.group);
+
+    // 5. Flying Birds
     this.birds = createFlyingBirds(10);
     this.scene.add(this.birds.group);
 
-    // 4. Populate the Forest
+    // 6. Populate the Forest
     this.populateTrees();
 
-    // 5. Scatter Collectible Light Motes
+    // 7. Scatter Collectible Light Motes
     this.populateMotes();
   }
 
@@ -73,10 +92,10 @@ export class WorldManager {
    * A central avenue flanked by weeping willows, dual chromatic trees, and glowing scribble canopies.
    */
   populateTrees() {
-    // Signature trees matching Image 1:
+    // Signature trees matching scenic composition:
     const landmarkTrees = [
-      // Left weeping willow (cascading cyan filaments)
-      { type: 'willow', palette: 'willow', x: -18, z: -22, height: 11.5, trunkRadius: 1.0, crownRadius: 6.8, isRestored: true },
+      // Left cyan scribble tree
+      { type: 'scribble', palette: 'willow', x: -18, z: -22, height: 11.5, trunkRadius: 1.0, crownRadius: 6.8, isRestored: true },
       // Far left blue tree
       { type: 'scribble', palette: 'willow', x: -32, z: -18, height: 9.5, trunkRadius: 0.8, crownRadius: 5.5, isRestored: true },
       // Center Left cyan tree
@@ -108,7 +127,7 @@ export class WorldManager {
     const dormantCoordinates = [
       { x: -10, z: 12, pal: 'dual' },
       { x: 14, z: 15, pal: 'emberGold' },
-      { x: -35, z: -5, pal: 'willow' },
+      { x: -35, z: -5, pal: 'violetTeal' },
       { x: 34, z: -4, pal: 'violetTeal' },
       { x: -24, z: 28, pal: 'whiteCloud' },
       { x: 22, z: 32, pal: 'dual' },
@@ -118,7 +137,7 @@ export class WorldManager {
 
     dormantCoordinates.forEach(dc => {
       landmarkTrees.push({
-        type: dc.pal === 'willow' ? 'willow' : (dc.pal === 'dual' ? 'dual' : 'scribble'),
+        type: dc.pal === 'dual' ? 'dual' : 'scribble',
         palette: dc.pal,
         x: dc.x,
         z: dc.z,
@@ -137,7 +156,7 @@ export class WorldManager {
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
 
-      const types = ['dual', 'willow', 'scribble'];
+      const types = ['dual', 'scribble'];
       const palettes = ['dual', 'willow', 'whiteCloud', 'emberGold', 'violetTeal'];
 
       landmarkTrees.push({
@@ -196,15 +215,89 @@ export class WorldManager {
   }
 
   /**
-   * Updates animations, mote collection, proximity checks, and biomes
+   * Smooth step function for fluid atmospheric transitions
    */
-  update(time, playerPos) {
-    // 1. Animate flying birds
+  smoothstep(x) {
+    const t = Math.max(0, Math.min(1, x));
+    return t * t * (3 - 2 * t);
+  }
+
+  /**
+   * Updates animations, day/night cycle, stars, mote collection, proximity checks, and biomes
+   */
+  update(delta, time, playerPos) {
+    // 1. Advance automatic Day/Night cycle
+    // Total cycle 480s (8 min): Night = 330s (5.5 min), Day = 150s (2.5 min)
+    this.cycleTime = (this.cycleTime + delta) % this.cycleDuration;
+    const t = this.cycleTime;
+
+    if (t < 300.0) {
+      // Full Night
+      this.nightFactor = 1.0;
+    } else if (t < 330.0) {
+      // Dawn transition (30s): 1.0 -> 0.0
+      const p = (t - 300.0) / 30.0;
+      this.nightFactor = 1.0 - this.smoothstep(p);
+    } else if (t < 450.0) {
+      // Full Day
+      this.nightFactor = 0.0;
+    } else {
+      // Dusk transition (30s): 0.0 -> 1.0
+      const p = (t - 450.0) / 30.0;
+      this.nightFactor = this.smoothstep(p);
+    }
+
+    this.isDayMode = this.nightFactor < 0.5;
+
+    // Smoothly interpolate background and fog colors
+    const colNight = new THREE.Color(PALETTES.night.background);
+    const colDay = new THREE.Color(PALETTES.day.background);
+    this.scene.background = colDay.clone().lerp(colNight, this.nightFactor);
+
+    const fogNight = new THREE.Color(PALETTES.night.skyFog);
+    const fogDay = new THREE.Color(PALETTES.day.skyFog);
+    this.scene.fog.color = fogDay.clone().lerp(fogNight, this.nightFactor);
+
+    // Sync body theme class on threshold crossing
+    if (this.isDayMode !== this.lastDayModeState) {
+      this.lastDayModeState = this.isDayMode;
+      if (this.isDayMode) {
+        document.body.classList.remove('night-mode');
+        document.body.classList.add('day-mode');
+        if (this.onToast) {
+          this.onToast('☀️ El amanecer ilumina el bosque de lápiz');
+        }
+      } else {
+        document.body.classList.remove('day-mode');
+        document.body.classList.add('night-mode');
+        if (this.onToast) {
+          this.onToast('🌙 La noche cubre el santuario de grafito');
+        }
+      }
+    }
+
+    // 2. Animate Celestial Mandala
+    // Sol/Luna: Rotates slowly during night (moon); stays stationary during day (sun)
+    if (this.celestialMandala) {
+      if (this.nightFactor > 0.05) {
+        this.celestialMandala.rotation.z += 0.03 * delta * this.nightFactor;
+      }
+    }
+
+    // 3. Update Night Sky Stars and Celestial Events
+    if (this.nightSky) {
+      this.nightSky.update(time, this.nightFactor);
+    }
+    if (this.shootingSky) {
+      this.shootingSky.update(delta, time, this.nightFactor);
+    }
+
+    // 4. Animate flying birds
     if (this.birds) {
       this.birds.update(time);
     }
 
-    // 2. Animate and collect light motes
+    // 5. Animate and collect light motes
     const pickupRadius = 2.4;
     this.motes.forEach(mote => {
       if (!mote.collected) {
@@ -218,10 +311,10 @@ export class WorldManager {
       }
     });
 
-    // 3. Check proximity to dormant trees for [E] interaction
+    // 6. Check proximity to dormant trees for [E] interaction
     this.checkDormantTrees(playerPos);
 
-    // 4. Check Biome / Region trigger
+    // 7. Check Biome / Region trigger
     this.updateBiome(playerPos);
   }
 
@@ -255,7 +348,7 @@ export class WorldManager {
     }
 
     if (this.onToast) {
-      this.onToast(`✦ Spark of Light gathered (${this.stats.motesCollected} Motes)`);
+      this.onToast(`✦ Destello de Luz recogido (${this.stats.motesCollected} Destellos)`);
     }
   }
 
@@ -284,7 +377,7 @@ export class WorldManager {
     // Check if player has motes
     if (this.stats.motesCollected <= 0) {
       if (this.onToast) {
-        this.onToast(`Collect Light Motes ✦ to awaken this dormant tree!`);
+        this.onToast(`¡Recoge Destellos de Luz ✦ para despertar este árbol latente!`);
       }
       return false;
     }
@@ -307,7 +400,7 @@ export class WorldManager {
     }
 
     if (this.onToast) {
-      this.onToast(`🌿 Dormant Arbor Restored! Colors burst into life!`);
+      this.onToast(`🌿 ¡Árbol Latente Restaurado! ¡Los colores despiertan!`);
     }
 
     this.nearbyDormantTree = null;
@@ -315,16 +408,16 @@ export class WorldManager {
   }
 
   updateBiome(playerPos) {
-    let biome = 'Dual Chromatic Avenue';
+    let biome = 'Avenida Bicromática';
 
     if (playerPos.z < -45) {
-      biome = 'Celestial Solstice Horizon';
+      biome = 'Horizonte del Solsticio Celestial';
     } else if (playerPos.x < -20) {
-      biome = 'Whispering Willows';
+      biome = 'Arboleda de Cobalto';
     } else if (playerPos.x > 20) {
-      biome = 'Prismatic Glade';
+      biome = 'Claro Prismático';
     } else if (playerPos.z > 20) {
-      biome = 'Verdant Contour Ridge';
+      biome = 'Colina de Contornos';
     }
 
     if (biome !== this.stats.currentBiome) {
@@ -333,37 +426,9 @@ export class WorldManager {
         this.onBiomeChange(biome);
       }
       if (this.onToast) {
-        this.onToast(`Entering: ${biome}`);
+        this.onToast(`Entrando a: ${biome}`);
       }
     }
   }
-
-  toggleDayNight() {
-    this.isDayMode = !this.isDayMode;
-    const palette = this.isDayMode ? PALETTES.day : PALETTES.night;
-
-    // Adjust scene fog and background
-    this.scene.background = new THREE.Color(palette.background);
-    this.scene.fog = new THREE.FogExp2(palette.skyFog, 0.015);
-
-    // Adjust terrain color
-    if (this.terrain) {
-      this.terrain.material.opacity = this.isDayMode ? 0.8 : 0.65;
-    }
-
-    // Toggle body class
-    if (this.isDayMode) {
-      document.body.classList.remove('night-mode');
-      document.body.classList.add('day-mode');
-    } else {
-      document.body.classList.remove('day-mode');
-      document.body.classList.add('night-mode');
-    }
-
-    if (this.onToast) {
-      this.onToast(this.isDayMode ? '☀️ Daylight Parchment Mode' : '🌙 Midnight Slate Mode');
-    }
-
-    return this.isDayMode;
-  }
 }
+

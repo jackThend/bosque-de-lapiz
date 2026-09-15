@@ -40,7 +40,6 @@ class ColoredPencilForestApp {
       btnSketchbook: document.getElementById('btnSketchbook'),
       closeSketchbook: document.getElementById('closeSketchbook'),
       btnResumeSketchbook: document.getElementById('btnResumeSketchbook'),
-      btnDayNight: document.getElementById('btnDayNight'),
       btnWind: document.getElementById('btnWind'),
       btnAudio: document.getElementById('btnAudio'),
       iconAudioOn: document.getElementById('iconAudioOn'),
@@ -131,12 +130,7 @@ class ColoredPencilForestApp {
       this.audio.resume();
       this.ui.startOverlay.classList.add('hidden');
       this.renderer.domElement.requestPointerLock();
-      this.showToast('Welcome to The Colored Pencil Forest');
-    });
-
-    // Day/Night toggle
-    this.ui.btnDayNight.addEventListener('click', () => {
-      this.world.toggleDayNight();
+      this.showToast('Bienvenido al Bosque de Lápiz de Colores');
     });
 
     // Wind toggle
@@ -213,16 +207,16 @@ class ColoredPencilForestApp {
       this.ui.trackFill.style.width = `${progress}%`;
     }
 
-    // 3. Update world systems (birds, motes, proximity checks, biomes)
-    this.world.update(elapsedTime, this.camera.position);
+    // 3. Update world systems (automatic day/night, stars, celestial mandala, motes, trees)
+    this.world.update(delta, elapsedTime, this.camera.position);
 
-    // 4. Update interaction prompt visibility
+    // 4. Update interaction prompt visibility in Spanish
     const nearbyDormant = this.world.nearbyDormantTree;
     if (nearbyDormant) {
       if (this.world.stats.motesCollected > 0) {
-        this.ui.promptText.textContent = `Press [E] to Restore Arbor (1 Mote)`;
+        this.ui.promptText.textContent = `Presiona [E] para despertar el árbol (1 Destello)`;
       } else {
-        this.ui.promptText.textContent = `Gather Motes ✦ to Restore Arbor`;
+        this.ui.promptText.textContent = `Recolecta Destellos ✦ para despertar el árbol`;
       }
       this.ui.interactPrompt.classList.add('visible');
     } else {

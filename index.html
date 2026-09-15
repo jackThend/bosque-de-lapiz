@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Colored Pencil Forest</title>
+  <title>El Bosque de Lápiz de Colores</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -21,42 +21,35 @@
   <header class="hud-header">
     <!-- Top Left Branding & Biome -->
     <div class="hud-left">
-      <h1 class="forest-title">The Colored Pencil Forest</h1>
+      <h1 class="forest-title">El Bosque de Lápiz de Colores</h1>
       <div class="biome-pill" id="biomePill">
         <span class="biome-dot"></span>
-        <span class="biome-name" id="biomeName">Dual Chromatic Avenue</span>
+        <span class="biome-name" id="biomeName">Avenida Bicromática</span>
       </div>
     </div>
 
     <!-- Top Right Counters & Controls -->
     <div class="hud-right">
-      <div class="stat-pill motes-pill" title="Collected Light Motes">
+      <div class="stat-pill motes-pill" title="Destellos de Luz recolectados">
         <span class="stat-icon">✦</span>
         <span class="stat-value" id="motesCount">0</span>
-        <span class="stat-label">Motes</span>
+        <span class="stat-label">Destellos</span>
       </div>
 
-      <div class="stat-pill restored-pill" title="Restored Dormant Trees">
+      <div class="stat-pill restored-pill" title="Árboles restaurados">
         <span class="stat-icon">🌿</span>
         <span class="stat-value" id="restoredCount">0</span>
-        <span class="stat-label">Restored</span>
+        <span class="stat-label">Restaurados</span>
       </div>
 
       <div class="hud-actions">
-        <button class="icon-btn active" id="btnWind" title="Toggle Wind Ambiance">
+        <button class="icon-btn active" id="btnWind" title="Activar/Desactivar Viento">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path>
           </svg>
         </button>
 
-        <button class="icon-btn" id="btnDayNight" title="Switch Day/Night Palette">
-          <svg id="iconSun" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <circle cx="12" cy="12" r="5"></circle>
-            <path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-          </svg>
-        </button>
-
-        <button class="icon-btn active" id="btnAudio" title="Toggle Audio">
+        <button class="icon-btn active" id="btnAudio" title="Activar/Desactivar Audio">
           <svg id="iconAudioOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -69,7 +62,7 @@
           </svg>
         </button>
 
-        <button class="icon-btn" id="btnSketchbook" title="Open Sketchbook Journal">
+        <button class="icon-btn" id="btnSketchbook" title="Cuaderno de Bocetos">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
@@ -78,7 +71,7 @@
           </svg>
         </button>
 
-        <button class="icon-btn" id="btnHelp" title="Controls and Information">
+        <button class="icon-btn" id="btnHelp" title="Controles e Información">
           <span class="help-symbol">?</span>
         </button>
       </div>
@@ -94,13 +87,13 @@
   <!-- Interactive Prompt -->
   <div class="interact-prompt" id="interactPrompt">
     <span class="key-badge">E</span>
-    <span class="prompt-text" id="promptText">Channel Light to Restore Tree</span>
+    <span class="prompt-text" id="promptText">Canalizar Luz para Revivir Árbol</span>
   </div>
 
   <!-- Notification Toast -->
   <div class="toast-notification" id="toastNotification">
     <span class="toast-icon">✨</span>
-    <span class="toast-text" id="toastText">New Region Discovered</span>
+    <span class="toast-text" id="toastText">Nueva Región Descubierta</span>
   </div>
 
   <!-- Bottom Exploration Track Line -->
@@ -108,36 +101,36 @@
     <div class="bottom-track-bar">
       <div class="bottom-track-fill" id="trackFill"></div>
     </div>
-    <span class="bottom-track-label" id="trackLabel">Wandering through the Sketched Groves</span>
+    <span class="bottom-track-label" id="trackLabel">Paseando por las arboledas de grafito</span>
   </div>
 
   <!-- Start Overlay -->
   <div class="overlay-modal" id="startOverlay">
     <div class="modal-card start-card">
       <div class="sketch-accent-top"></div>
-      <h1 class="start-title">The Colored Pencil Forest</h1>
-      <p class="start-subtitle">An autogenerated 3D sanctuary drawn entirely of living pencil strokes</p>
+      <h1 class="start-title">El Bosque de Lápiz de Colores</h1>
+      <p class="start-subtitle">Un santuario 3D generado proceduralmente y dibujado enteramente con trazos vivos de lápiz</p>
       
       <div class="start-preview-badge">
-        <span>Dual Chromatic Avenue • Hand-drawn Shaders • Procedural Audio</span>
+        <span>Avenida Bicromática • Shaders de Trazos Manuales • Audio Procedural</span>
       </div>
 
       <div class="controls-hint">
-        <div class="hint-item"><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> Walk</div>
-        <div class="hint-item"><span class="k">Mouse</span> Look Around</div>
-        <div class="hint-item"><span class="k">Shift</span> Sprint</div>
-        <div class="hint-item"><span class="k">Space</span> Jump</div>
-        <div class="hint-item"><span class="k">E</span> Restore Trees</div>
+        <div class="hint-item"><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> Caminar</div>
+        <div class="hint-item"><span class="k">Ratón</span> Mirar alrededor</div>
+        <div class="hint-item"><span class="k">Shift</span> Correr</div>
+        <div class="hint-item"><span class="k">Espacio</span> Saltar</div>
+        <div class="hint-item"><span class="k">E</span> Despertar Árboles</div>
       </div>
 
       <button class="btn-start" id="btnStart">
-        <span>Step into the Sketch</span>
+        <span>Entrar al Dibujo</span>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
       </button>
 
-      <p class="credit-note">Inspired by <strong>Bee (@thtbee_)</strong> &amp; crafted with Gemini &amp; Three.js</p>
+      <p class="credit-note">Inspirado en <strong>Bee (@thtbee_)</strong> &amp; creado con Gemini &amp; Three.js</p>
     </div>
   </div>
 
@@ -145,31 +138,31 @@
   <div class="modal-backdrop hidden" id="helpModal">
     <div class="modal-card">
       <button class="close-btn" id="closeHelp">&times;</button>
-      <h2>The Colored Pencil Forest</h2>
+      <h2>El Bosque de Lápiz de Colores</h2>
       <p class="modal-desc">
-        A generative 3D dreamscape rendered completely in hand-sketched colored pencil strokes. 
-        Each tree, grass tuft, elevation contour, and celestial ring is built from parametric line geometry 
-        with organic lead jitter, taper, and chromatic dispersion.
+        Un paisaje onírico 3D generativo renderizado completamente en trazos de lápices de colores hechos a mano. 
+        Cada árbol, mata de hierba, contorno de elevación y anillo celestial está construido a partir de geometría lineal 
+        con variaciones orgánicas de mina, textura y dispersión cromática.
       </p>
 
-      <h3>Controls</h3>
+      <h3>Controles</h3>
       <ul class="control-list">
-        <li><strong>W, A, S, D / Arrows:</strong> Move across the paper hills</li>
-        <li><strong>Mouse:</strong> Look around (Click canvas to lock cursor)</li>
-        <li><strong>Shift:</strong> Sprint forward with wind trails</li>
-        <li><strong>Space:</strong> Jump over roots and ridges</li>
-        <li><strong>E:</strong> Awaken dormant graphite trees using gathered Motes</li>
-        <li><strong>☀️ Icon:</strong> Switch between Midnight Slate and Cream Parchment mode</li>
+        <li><strong>W, A, S, D / Flechas:</strong> Moverse por las colinas de papel</li>
+        <li><strong>Ratón:</strong> Mirar alrededor (Haz clic en la pantalla para fijar el cursor)</li>
+        <li><strong>Shift:</strong> Correr con estelas de viento</li>
+        <li><strong>Espacio:</strong> Saltar sobre raíces y elevaciones</li>
+        <li><strong>E:</strong> Despertar árboles latentes de grafito usando los Destellos recolectados</li>
+        <li><strong>Ciclo Día/Noche:</strong> Transición atmosférica automática entre la noche estrellada y el blanco papel diurno</li>
       </ul>
 
-      <h3>Forest Mysteries</h3>
+      <h3>Misterios del Bosque</h3>
       <p class="modal-desc">
-        • <strong>Motes:</strong> Luminous pencil sparks drift between branches. Step near them to gather their warmth.<br>
-        • <strong>Restoration:</strong> Dormant grey trees hunger for color. Approach them and press <strong>[E]</strong> to blossom their canopies into vibrant colored pencil hues!
+        • <strong>Destellos:</strong> Chispas luminosas de lápiz flotan entre las ramas. Acércate para recolectar su resplandor.<br>
+        • <strong>Restauración:</strong> Los árboles grises latentes anhelan color. Acércate a ellos y presiona <strong>[E]</strong> para que sus copas florezcan con vibrantes tonos de lápiz de color y echen raíces vivas en el suelo!
       </p>
 
       <div class="modal-footer">
-        <button class="btn-action" id="btnResumeHelp">Resume Journey</button>
+        <button class="btn-action" id="btnResumeHelp">Continuar Exploración</button>
       </div>
     </div>
   </div>
@@ -178,45 +171,45 @@
   <div class="modal-backdrop hidden" id="sketchbookModal">
     <div class="modal-card sketchbook-card">
       <button class="close-btn" id="closeSketchbook">&times;</button>
-      <h2>Botanist's Sketchbook</h2>
-      <p class="modal-desc">Catalog of procedural flora in the Colored Pencil Forest</p>
+      <h2>Cuaderno del Botánico</h2>
+      <p class="modal-desc">Catálogo de flora procedural en el Bosque de Lápiz de Colores</p>
       
       <div class="flora-grid">
         <div class="flora-item">
           <div class="flora-swatch swatch-dual"></div>
           <div class="flora-info">
-            <h4>Dual Chromatic Ardor</h4>
-            <p>Trunk of deep graphite lines, with half its crown blazing in vermillion ember and the other in cerulean blue.</p>
+            <h4>Ardor Bicromático</h4>
+            <p>Tronco de líneas de grafito, con la mitad de su copa ardiendo en brasas bermellón y la otra en azul cerúleo.</p>
           </div>
         </div>
 
         <div class="flora-item">
           <div class="flora-swatch swatch-willow"></div>
           <div class="flora-info">
-            <h4>Cascading Cyan Willow</h4>
-            <p>Draped in hundreds of hanging pencil filaments that sway gently to procedural mountain breezes.</p>
+            <h4>Arboleda de Cobalto</h4>
+            <p>Copas esbeltas de trazos cian y cerúleos que se alzan en bucles armónicos de boceto sobre las colinas.</p>
           </div>
         </div>
 
         <div class="flora-item">
           <div class="flora-swatch swatch-scribble"></div>
           <div class="flora-info">
-            <h4>Luminous Scribble Cloud</h4>
-            <p>Spun from continuous loops of silver-white and violet lead, radiating soft starry motes into the sky.</p>
+            <h4>Nube Luminosa de Garabatos</h4>
+            <p>Forjada a partir de bucles continuos de mina plateada y violeta, irradiando suaves destellos estelares hacia el firmamento.</p>
           </div>
         </div>
 
         <div class="flora-item">
           <div class="flora-swatch swatch-celestial"></div>
           <div class="flora-info">
-            <h4>Celestial Dial</h4>
-            <p>An ancient concentric sundial etched high into the sky, tracking the eternal dance of light and shadow.</p>
+            <h4>Símbolo y Dial Celestial</h4>
+            <p>Un antiguo reloj concéntrico grabado en el horizonte, que rota lentamente como la luna durante la noche y reposa firme como el sol durante el día, custodiado por esferas orbitales.</p>
           </div>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button class="btn-action" id="btnResumeSketchbook">Close Sketchbook</button>
+        <button class="btn-action" id="btnResumeSketchbook">Cerrar Cuaderno</button>
       </div>
     </div>
   </div>
