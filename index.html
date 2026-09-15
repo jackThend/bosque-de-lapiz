@@ -24,18 +24,12 @@
       <h1 class="forest-title">El Bosque de Lápiz de Colores</h1>
       <div class="biome-pill" id="biomePill">
         <span class="biome-dot"></span>
-        <span class="biome-name" id="biomeName">Avenida Bicromática</span>
+        <span class="biome-name" id="biomeName">Avenida de los Bocetos</span>
       </div>
     </div>
 
     <!-- Top Right Counters & Controls -->
     <div class="hud-right">
-      <div class="stat-pill motes-pill" title="Destellos de Luz recolectados">
-        <span class="stat-icon">✦</span>
-        <span class="stat-value" id="motesCount">0</span>
-        <span class="stat-label">Destellos</span>
-      </div>
-
       <div class="stat-pill restored-pill" title="Árboles restaurados">
         <span class="stat-icon">🌿</span>
         <span class="stat-value" id="restoredCount">0</span>
@@ -84,12 +78,6 @@
     <div class="reticle-ring"></div>
   </div>
 
-  <!-- Interactive Prompt -->
-  <div class="interact-prompt" id="interactPrompt">
-    <span class="key-badge">E</span>
-    <span class="prompt-text" id="promptText">Canalizar Luz para Revivir Árbol</span>
-  </div>
-
   <!-- Notification Toast -->
   <div class="toast-notification" id="toastNotification">
     <span class="toast-icon">✨</span>
@@ -120,7 +108,7 @@
         <div class="hint-item"><span class="k">Ratón</span> Mirar alrededor</div>
         <div class="hint-item"><span class="k">Shift</span> Correr</div>
         <div class="hint-item"><span class="k">Espacio</span> Saltar</div>
-        <div class="hint-item"><span class="k">E</span> Despertar Árboles</div>
+        <div class="hint-item">🌿 Acércate a los árboles para revivirlos</div>
       </div>
 
       <button class="btn-start" id="btnStart">
@@ -141,7 +129,7 @@
       <h2>El Bosque de Lápiz de Colores</h2>
       <p class="modal-desc">
         Un paisaje onírico 3D generativo renderizado completamente en trazos de lápices de colores hechos a mano. 
-        Cada árbol, mata de hierba, contorno de elevación y anillo celestial está construido a partir de geometría lineal 
+        Cada árbol, contorno topográfico de elevación y anillo celestial está construido a partir de geometría lineal 
         con variaciones orgánicas de mina, textura y dispersión cromática.
       </p>
 
@@ -151,14 +139,15 @@
         <li><strong>Ratón:</strong> Mirar alrededor (Haz clic en la pantalla para fijar el cursor)</li>
         <li><strong>Shift:</strong> Correr con estelas de viento</li>
         <li><strong>Espacio:</strong> Saltar sobre raíces y elevaciones</li>
-        <li><strong>E:</strong> Despertar árboles latentes de grafito usando los Destellos recolectados</li>
+        <li><strong>Restauración:</strong> Simplemente acércate a cualquier árbol latente para que despierte</li>
         <li><strong>Ciclo Día/Noche:</strong> Transición atmosférica automática entre la noche estrellada y el blanco papel diurno</li>
       </ul>
 
       <h3>Misterios del Bosque</h3>
       <p class="modal-desc">
-        • <strong>Destellos:</strong> Chispas luminosas de lápiz flotan entre las ramas. Acércate para recolectar su resplandor.<br>
-        • <strong>Restauración:</strong> Los árboles grises latentes anhelan color. Acércate a ellos y presiona <strong>[E]</strong> para que sus copas florezcan con vibrantes tonos de lápiz de color y echen raíces vivas en el suelo!
+        • <strong>Restauración Fluida:</strong> Los árboles grises latentes anhelan color. Camina hacia ellos y sus copas florecerán al instante en vibrantes tonos de lápiz de color y extenderán sus raíces vivas.<br>
+        • <strong>Mirador de las Estrellas (Claro Elevado):</strong> Sube a la gran meseta elevada sin árboles al oeste del camino. Desde allí, al mirar al cielo, contemplarás una pacífica lluvia de estrellas cayendo lentamente hasta tocar el suelo.<br>
+        • <strong>El Gran Cometa Ceremonial:</strong> Al caminar hasta el Sol celestial en el horizonte y darte vuelta mirando hacia atrás (al lado opuesto del sol), un inmenso cometa con estrella en la punta cruzará el firmamento majestuosamente y descenderá fuera del mundo.
       </p>
 
       <div class="modal-footer">

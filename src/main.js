@@ -21,12 +21,9 @@ class ColoredPencilForestApp {
 
     // UI Cache
     this.ui = {
-      motesCount: document.getElementById('motesCount'),
       restoredCount: document.getElementById('restoredCount'),
       biomeName: document.getElementById('biomeName'),
       biomePill: document.getElementById('biomePill'),
-      interactPrompt: document.getElementById('interactPrompt'),
-      promptText: document.getElementById('promptText'),
       toast: document.getElementById('toastNotification'),
       toastText: document.getElementById('toastText'),
       trackFill: document.getElementById('trackFill'),
@@ -64,7 +61,7 @@ class ColoredPencilForestApp {
       65,
       window.innerWidth / window.innerHeight,
       0.1,
-      400
+      1000
     );
     // Initial player viewpoint looking towards the Dual Chromatic Avenue & Celestial Mandala
     this.camera.position.set(0, 1.8, 12);
@@ -87,18 +84,7 @@ class ColoredPencilForestApp {
     this.controls = new FirstPersonController(this.camera, this.renderer.domElement);
     this.world = new WorldManager(this.scene, this.audio);
 
-    // Connect Interaction trigger [E]
-    this.controls.onInteract = () => {
-      this.world.restoreNearbyTree();
-    };
-
     // 6. Connect World events to UI
-    this.world.onMoteCollect = (count) => {
-      this.ui.motesCount.textContent = count;
-      this.ui.motesCount.classList.add('pulse');
-      setTimeout(() => this.ui.motesCount.classList.remove('pulse'), 300);
-    };
-
     this.world.onTreeRestore = (count) => {
       this.ui.restoredCount.textContent = count;
       this.ui.restoredCount.classList.add('pulse');
@@ -207,23 +193,10 @@ class ColoredPencilForestApp {
       this.ui.trackFill.style.width = `${progress}%`;
     }
 
-    // 3. Update world systems (automatic day/night, stars, celestial mandala, motes, trees)
+    // 3. Update world systems (automatic day/night, stars, celestial mandala, trees, clearing & comet)
     this.world.update(delta, elapsedTime, this.camera.position);
 
-    // 4. Update interaction prompt visibility in Spanish
-    const nearbyDormant = this.world.nearbyDormantTree;
-    if (nearbyDormant) {
-      if (this.world.stats.motesCollected > 0) {
-        this.ui.promptText.textContent = `Presiona [E] para despertar el árbol (1 Destello)`;
-      } else {
-        this.ui.promptText.textContent = `Recolecta Destellos ✦ para despertar el árbol`;
-      }
-      this.ui.interactPrompt.classList.add('visible');
-    } else {
-      this.ui.interactPrompt.classList.remove('visible');
-    }
-
-    // 5. Render frame
+    // 4. Render frame
     this.renderer.render(this.scene, this.camera);
   }
 }

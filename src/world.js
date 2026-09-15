@@ -1,19 +1,18 @@
 import * as THREE from 'three';
 import {
   PALETTES,
+  CLEARING_LOCATION,
   getTerrainHeight,
   createPencilTerrain,
-  createGrassField,
   createCelestialMandala,
   createPencilTree,
-  createMoteObject,
   createFlyingBirds,
   createNightSky,
   createShootingStarAndComet
 } from './pencilGeometry.js';
 
 /**
- * WorldManager - Manages the procedural forest layout, trees, motes,
+ * WorldManager - Manages the procedural forest layout, trees,
  * restoration mechanics, biomes, day/night transitions, and sky elements.
  */
 export class WorldManager {
@@ -22,19 +21,16 @@ export class WorldManager {
     this.audio = audioEngine;
 
     this.trees = [];
-    this.motes = [];
     this.birds = null;
     this.celestialMandala = null;
     this.nightSky = null;
     this.shootingSky = null;
     this.terrain = null;
-    this.grass = null;
 
     this.stats = {
-      motesCollected: 0,
       treesRestored: 0,
       totalDormantTrees: 0,
-      currentBiome: 'Avenida Bicromática',
+      currentBiome: 'Avenida de los Bocetos',
     };
 
     // Day / Night cycle state:
@@ -45,10 +41,7 @@ export class WorldManager {
     this.isDayMode = false;
     this.lastDayModeState = false;
 
-    this.nearbyDormantTree = null;
-
     // Callbacks for UI updates
-    this.onMoteCollect = null;
     this.onTreeRestore = null;
     this.onBiomeChange = null;
     this.onToast = null;
@@ -57,19 +50,16 @@ export class WorldManager {
   }
 
   initWorld() {
-    // 1. Terrain & Grass
-    this.terrain = createPencilTerrain(240, 120);
+    // 1. Terrain limpio sin pasto (fiel al lienzo de papel)
+    this.terrain = createPencilTerrain(280, 80);
     this.scene.add(this.terrain);
-
-    this.grass = createGrassField(900, 200);
-    this.scene.add(this.grass);
 
     // 2. Celestial Mandala in the sky (Horizon position, touching ground plane, with orbital beads)
     this.celestialMandala = createCelestialMandala();
     this.scene.add(this.celestialMandala);
 
-    // 3. Realistic Hand-Sketched Night Sky Stars
-    this.nightSky = createNightSky(380);
+    // 3. Realistic Hand-Sketched Night Sky Stars (175 estrellas limpias)
+    this.nightSky = createNightSky(175);
     this.scene.add(this.nightSky.group);
 
     // 4. Sketched Shooting Stars & Ceremonial Comet
@@ -82,100 +72,191 @@ export class WorldManager {
 
     // 6. Populate the Forest
     this.populateTrees();
-
-    // 7. Scatter Collectible Light Motes
-    this.populateMotes();
   }
 
   /**
-   * Arranges the forest to closely match Image 1's scenic composition:
-   * A central avenue flanked by weeping willows, dual chromatic trees, and glowing scribble canopies.
+   * Distribuye el bosque en cúmulos bien definidos por color:
+   * - Zona Morada (Oeste/Noroeste) con 1-2 inserciones amarillas/azules
+   * - Zona Roja (Este) con 1-2 inserciones azules/moradas
+   * - Zona Celeste/Azul (Suroeste/Sur) con 1-2 inserciones rojas/amarillas
+   * - Zona Amarilla/Dorada (Noreste/Norte hacia el sol) con 1-2 inserciones moradas/azules
+   * - Avenida central que desciende hacia el Sol en Z = -200
    */
   populateTrees() {
-    // Signature trees matching scenic composition:
-    const landmarkTrees = [
-      // Left cyan scribble tree
-      { type: 'scribble', palette: 'willow', x: -18, z: -22, height: 11.5, trunkRadius: 1.0, crownRadius: 6.8, isRestored: true },
-      // Far left blue tree
-      { type: 'scribble', palette: 'willow', x: -32, z: -18, height: 9.5, trunkRadius: 0.8, crownRadius: 5.5, isRestored: true },
-      // Center Left cyan tree
-      { type: 'scribble', palette: 'willow', x: -8, z: -25, height: 8.8, trunkRadius: 0.75, crownRadius: 4.8, isRestored: true },
-      
-      // Center iconic Dual Chromatic tree (blue on left, fiery red on right!)
-      { type: 'dual', palette: 'dual', x: 2, z: -23, height: 10.2, trunkRadius: 0.95, crownRadius: 5.8, isRestored: true },
+    const allTreeConfigs = [];
 
-      // Center Right glowing white/silver scribble cloud tree
-      { type: 'scribble', palette: 'whiteCloud', x: 16, z: -24, height: 9.8, trunkRadius: 0.8, crownRadius: 5.2, isRestored: true },
-      // Right violet scribble tree
-      { type: 'scribble', palette: 'violetTeal', x: 28, z: -20, height: 9.0, trunkRadius: 0.75, crownRadius: 5.0, isRestored: true },
-      // Far right fiery amber tree
-      { type: 'dual', palette: 'emberGold', x: 40, z: -24, height: 10.5, trunkRadius: 0.85, crownRadius: 5.4, isRestored: true },
+    // --- 1. BOSQUE MORADO / VALLE AMATISTA (Oeste / Noroeste) ---
+    // Centro aprox: X = -45, Z = -85
+    const purpleCluster = [
+      { x: -38, z: -55, pal: 'purple' },
+      { x: -50, z: -65, pal: 'purple' },
+      { x: -32, z: -75, pal: 'purple' },
+      { x: -62, z: -78, pal: 'purple' },
+      { x: -44, z: -90, pal: 'purple' },
+      { x: -56, z: -100, pal: 'purple' },
+      { x: -36, z: -110, pal: 'purple' },
+      { x: -65, z: -115, pal: 'purple' },
+      { x: -48, z: -125, pal: 'purple' },
+      { x: -38, z: -138, pal: 'purple' },
+      { x: -58, z: -142, pal: 'purple' },
+      // 2 Inserciones deliberadas de otros colores en el grupo morado:
+      { x: -46, z: -72, pal: 'yellow' }, // Árbol amarillo insertado
+      { x: -52, z: -112, pal: 'blue' },   // Árbol celeste insertado
     ];
-
-    // Avenue lines receding into the distance
-    for (let i = 1; i <= 6; i++) {
-      const zPos = -24 - i * 14;
-      const xOffset = 3 + Math.sin(i * 0.8) * 4;
-
-      landmarkTrees.push(
-        { type: 'dual', palette: 'dual', x: -14 + xOffset, z: zPos, height: 9.0, trunkRadius: 0.75, crownRadius: 4.6, isRestored: true },
-        { type: 'scribble', palette: i % 2 === 0 ? 'whiteCloud' : 'emberGold', x: 16 + xOffset, z: zPos, height: 9.0, trunkRadius: 0.75, crownRadius: 4.6, isRestored: true }
-      );
-    }
-
-    // Surrounding groves and Dormant Trees needing restoration
-    const dormantCoordinates = [
-      { x: -10, z: 12, pal: 'dual' },
-      { x: 14, z: 15, pal: 'emberGold' },
-      { x: -35, z: -5, pal: 'violetTeal' },
-      { x: 34, z: -4, pal: 'violetTeal' },
-      { x: -24, z: 28, pal: 'whiteCloud' },
-      { x: 22, z: 32, pal: 'dual' },
-      { x: 0, z: 38, pal: 'emberGold' },
-      { x: -45, z: -35, pal: 'willow' },
-    ];
-
-    dormantCoordinates.forEach(dc => {
-      landmarkTrees.push({
-        type: dc.pal === 'dual' ? 'dual' : 'scribble',
-        palette: dc.pal,
-        x: dc.x,
-        z: dc.z,
-        height: 8.5 + Math.random() * 2.5,
-        trunkRadius: 0.7 + Math.random() * 0.25,
-        crownRadius: 4.5 + Math.random() * 1.5,
-        isRestored: false // Dormant tree!
+    purpleCluster.forEach(pt => {
+      allTreeConfigs.push({
+        type: 'scribble',
+        palette: pt.pal,
+        x: pt.x,
+        z: pt.z,
+        height: 8.8 + Math.random() * 2.8,
+        trunkRadius: 0.75 + Math.random() * 0.22,
+        crownRadius: 4.8 + Math.random() * 1.4,
+        isRestored: Math.random() > 0.18,
       });
-      this.stats.totalDormantTrees++;
     });
 
-    // Outer perimeter natural forest trees
-    for (let o = 0; o < 32; o++) {
-      const angle = (o / 32) * Math.PI * 2;
-      const dist = 55 + (Math.random() - 0.5) * 25;
-      const x = Math.cos(angle) * dist;
-      const z = Math.sin(angle) * dist;
-
-      const types = ['dual', 'scribble'];
-      const palettes = ['dual', 'willow', 'whiteCloud', 'emberGold', 'violetTeal'];
-
-      landmarkTrees.push({
-        type: types[Math.floor(Math.random() * types.length)],
-        palette: palettes[Math.floor(Math.random() * palettes.length)],
-        x,
-        z,
-        height: 7.5 + Math.random() * 4,
-        trunkRadius: 0.65 + Math.random() * 0.3,
-        crownRadius: 4.0 + Math.random() * 2.0,
-        isRestored: Math.random() > 0.25
+    // --- 2. BOSQUE ROJO / ARBOLEDA CARMÍN DE FUEGO (Este / Sureste) ---
+    // Centro aprox: X = +45, Z = -80
+    const redCluster = [
+      { x: 36, z: -45, pal: 'red' },
+      { x: 52, z: -55, pal: 'red' },
+      { x: 34, z: -68, pal: 'red' },
+      { x: 60, z: -72, pal: 'red' },
+      { x: 42, z: -85, pal: 'red' },
+      { x: 58, z: -95, pal: 'red' },
+      { x: 35, z: -105, pal: 'red' },
+      { x: 64, z: -112, pal: 'red' },
+      { x: 46, z: -122, pal: 'red' },
+      { x: 55, z: -135, pal: 'red' },
+      { x: 38, z: -145, pal: 'red' },
+      // 2 Inserciones deliberadas de otros colores en el grupo rojo:
+      { x: 48, z: -62, pal: 'blue' },   // Árbol azul insertado
+      { x: 40, z: -115, pal: 'purple' }, // Árbol morado insertado
+    ];
+    redCluster.forEach(rt => {
+      allTreeConfigs.push({
+        type: 'scribble',
+        palette: rt.pal,
+        x: rt.x,
+        z: rt.z,
+        height: 9.0 + Math.random() * 2.6,
+        trunkRadius: 0.78 + Math.random() * 0.2,
+        crownRadius: 5.0 + Math.random() * 1.3,
+        isRestored: Math.random() > 0.18,
       });
-    }
+    });
 
-    // Build tree instances
-    landmarkTrees.forEach(config => {
+    // --- 3. ARBOLEDA DE COBALTO / AZUL (Suroeste / Sur) ---
+    // Centro aprox: X = -38, Z = +5
+    const blueCluster = [
+      { x: -28, z: -15, pal: 'blue' },
+      { x: -44, z: -10, pal: 'blue' },
+      { x: -55, z: 2, pal: 'blue' },
+      { x: -32, z: 8, pal: 'blue' },
+      { x: -48, z: 18, pal: 'blue' },
+      { x: -25, z: 24, pal: 'blue' },
+      { x: -58, z: 30, pal: 'blue' },
+      { x: -36, z: 38, pal: 'blue' },
+      { x: -48, z: 46, pal: 'blue' },
+      // 2 Inserciones deliberadas en el grupo azul:
+      { x: -40, z: 5, pal: 'red' },      // Árbol rojo insertado
+      { x: -30, z: 30, pal: 'yellow' },  // Árbol amarillo insertado
+    ];
+    blueCluster.forEach(bt => {
+      allTreeConfigs.push({
+        type: 'scribble',
+        palette: bt.pal,
+        x: bt.x,
+        z: bt.z,
+        height: 8.5 + Math.random() * 2.8,
+        trunkRadius: 0.75 + Math.random() * 0.22,
+        crownRadius: 4.7 + Math.random() * 1.3,
+        isRestored: Math.random() > 0.15,
+      });
+    });
+
+    // --- 4. CLARO SOLAR DORADO / AMARILLO (Noreste / Explanada hacia el Sol) ---
+    // Centro aprox: X = +32, Z = -165
+    const yellowCluster = [
+      { x: 22, z: -145, pal: 'yellow' },
+      { x: 38, z: -152, pal: 'yellow' },
+      { x: 50, z: -158, pal: 'yellow' },
+      { x: 20, z: -168, pal: 'yellow' },
+      { x: 35, z: -174, pal: 'yellow' },
+      { x: 48, z: -180, pal: 'yellow' },
+      { x: 18, z: -188, pal: 'yellow' },
+      { x: 32, z: -194, pal: 'yellow' },
+      { x: 46, z: -198, pal: 'yellow' },
+      // 2 Inserciones deliberadas en el grupo amarillo:
+      { x: 28, z: -162, pal: 'purple' }, // Árbol morado insertado
+      { x: 42, z: -186, pal: 'blue' },   // Árbol azul insertado
+    ];
+    yellowCluster.forEach(yt => {
+      allTreeConfigs.push({
+        type: 'scribble',
+        palette: yt.pal,
+        x: yt.x,
+        z: yt.z,
+        height: 8.7 + Math.random() * 2.5,
+        trunkRadius: 0.76 + Math.random() * 0.2,
+        crownRadius: 4.8 + Math.random() * 1.4,
+        isRestored: Math.random() > 0.18,
+      });
+    });
+
+    // --- 5. AVENIDA MONUMENTAL HACIA EL SOL ---
+    // Flanqueada a izquierda y derecha dejando un corredor despejado central (X: -7 a +7)
+    // Conduce directamente hacia el Sol en Z = -200
+    const avenueTrees = [
+      // Entrada icónica (vista inicial del jugador en Z = 12)
+      { type: 'scribble', palette: 'blue', x: -14, z: -18, height: 11.0, trunkRadius: 0.95, crownRadius: 6.2, isRestored: true },
+      { type: 'dual', palette: 'dual', x: 2, z: -22, height: 10.5, trunkRadius: 0.95, crownRadius: 5.8, isRestored: true },
+      { type: 'scribble', palette: 'whiteCloud', x: 15, z: -20, height: 10.0, trunkRadius: 0.85, crownRadius: 5.4, isRestored: true },
+
+      // Pasarela hacia el horizonte
+      { type: 'scribble', palette: 'purple', x: -15, z: -40, height: 9.6, trunkRadius: 0.8, crownRadius: 5.0, isRestored: true },
+      { type: 'scribble', palette: 'red', x: 16, z: -42, height: 9.6, trunkRadius: 0.8, crownRadius: 5.0, isRestored: true },
+
+      { type: 'scribble', palette: 'purple', x: -16, z: -64, height: 9.2, trunkRadius: 0.8, crownRadius: 4.8, isRestored: true },
+      { type: 'scribble', palette: 'red', x: 15, z: -65, height: 9.2, trunkRadius: 0.8, crownRadius: 4.8, isRestored: true },
+
+      { type: 'scribble', palette: 'purple', x: -14, z: -88, height: 9.5, trunkRadius: 0.82, crownRadius: 4.9, isRestored: true },
+      { type: 'scribble', palette: 'red', x: 16, z: -90, height: 9.5, trunkRadius: 0.82, crownRadius: 4.9, isRestored: true },
+
+      { type: 'scribble', palette: 'blue', x: -15, z: -114, height: 9.8, trunkRadius: 0.85, crownRadius: 5.0, isRestored: true },
+      { type: 'scribble', palette: 'yellow', x: 15, z: -115, height: 9.8, trunkRadius: 0.85, crownRadius: 5.0, isRestored: true },
+
+      { type: 'scribble', palette: 'blue', x: -14, z: -140, height: 10.2, trunkRadius: 0.88, crownRadius: 5.2, isRestored: true },
+      { type: 'scribble', palette: 'yellow', x: 15, z: -142, height: 10.2, trunkRadius: 0.88, crownRadius: 5.2, isRestored: true },
+
+      { type: 'scribble', palette: 'whiteCloud', x: -13, z: -168, height: 10.5, trunkRadius: 0.9, crownRadius: 5.4, isRestored: true },
+      { type: 'scribble', palette: 'yellow', x: 14, z: -170, height: 10.5, trunkRadius: 0.9, crownRadius: 5.4, isRestored: true },
+
+      // Árboles guardianes al pie del Sol (Z = -192)
+      { type: 'scribble', palette: 'whiteCloud', x: -12, z: -192, height: 11.5, trunkRadius: 1.0, crownRadius: 5.8, isRestored: true },
+      { type: 'scribble', palette: 'yellow', x: 12, z: -192, height: 11.5, trunkRadius: 1.0, crownRadius: 5.8, isRestored: true },
+    ];
+    avenueTrees.forEach(at => allTreeConfigs.push(at));
+
+    // Contabilizar latentes
+    allTreeConfigs.forEach(c => {
+      if (!c.isRestored) this.stats.totalDormantTrees++;
+    });
+
+    // Construir instancias de árboles con interconexión de raíces
+    allTreeConfigs.forEach(config => {
       const groundY = getTerrainHeight(config.x, config.z);
+
+      // Encontrar vecinos cercanos (distancia < 36 unidades) para orientar raíces largas que se crucen
+      const neighborPositions = allTreeConfigs
+        .filter(o => o !== config && Math.hypot(o.x - config.x, o.z - config.z) < 36)
+        .slice(0, 4)
+        .map(o => new THREE.Vector3(o.x, getTerrainHeight(o.x, o.z), o.z));
+
       const treeObj = createPencilTree({
         ...config,
+        neighborPositions,
         position: new THREE.Vector3(config.x, groundY, config.z),
       });
 
@@ -185,35 +266,7 @@ export class WorldManager {
   }
 
   /**
-   * Spawns floating light motes across scenic points
-   */
-  populateMotes() {
-    const moteCoords = [
-      { x: 1.5, z: -16 }, // Right near the player's initial gaze
-      { x: -12, z: -18 },
-      { x: 12, z: -17 },
-      { x: -5, z: -32 },
-      { x: 8, z: -34 },
-      { x: -24, z: -12 },
-      { x: 26, z: -14 },
-      { x: 0, z: 8 },
-      { x: -16, z: 18 },
-      { x: 18, z: 22 },
-      { x: -28, z: 24 },
-      { x: 30, z: 26 },
-      { x: -4, z: 30 },
-      { x: -38, z: -25 },
-      { x: 36, z: -28 },
-      { x: 0, z: -55 },
-    ];
-
-    moteCoords.forEach(c => {
-      const mote = createMoteObject(c.x, c.z);
-      this.scene.add(mote.group);
-      this.motes.push(mote);
-    });
-  }
-
+   * Spawns floating light motes across scenic points and along the path to the sun
   /**
    * Smooth step function for fluid atmospheric transitions
    */
@@ -223,7 +276,7 @@ export class WorldManager {
   }
 
   /**
-   * Updates animations, day/night cycle, stars, mote collection, proximity checks, and biomes
+   * Updates animations, day/night cycle, stars, proximity checks, and biomes
    */
   update(delta, time, playerPos) {
     // 1. Advance automatic Day/Night cycle
@@ -277,145 +330,82 @@ export class WorldManager {
     }
 
     // 2. Animate Celestial Mandala
-    // Sol/Luna: Rotates slowly during night (moon); stays stationary during day (sun)
     if (this.celestialMandala) {
       if (this.nightFactor > 0.05) {
         this.celestialMandala.rotation.z += 0.03 * delta * this.nightFactor;
       }
     }
 
-    // 3. Update Night Sky Stars and Celestial Events
+    // 3. Update Night Sky Stars
     if (this.nightSky) {
       this.nightSky.update(time, this.nightFactor);
     }
+
+    // 4. Update Celestial Events: Lluvia de estrellas en el claro y Cometa cerca del sol
+    const distToClearing = Math.hypot(playerPos.x - CLEARING_LOCATION.x, playerPos.z - CLEARING_LOCATION.z);
+    const isPlayerInClearing = distToClearing < CLEARING_LOCATION.radius;
+    const isPlayerNearSun = (playerPos.z < -155);
+
     if (this.shootingSky) {
-      this.shootingSky.update(delta, time, this.nightFactor);
+      this.shootingSky.update(delta, time, this.nightFactor, isPlayerInClearing, isPlayerNearSun);
     }
 
-    // 4. Animate flying birds
+    // 5. Animate flying birds
     if (this.birds) {
       this.birds.update(time);
     }
 
-    // 5. Animate and collect light motes
-    const pickupRadius = 2.4;
-    this.motes.forEach(mote => {
-      if (!mote.collected) {
-        mote.update(time);
-
-        // Distance to player
-        const dist = playerPos.distanceTo(mote.group.position);
-        if (dist < pickupRadius) {
-          this.collectMote(mote);
-        }
-      }
-    });
-
-    // 6. Check proximity to dormant trees for [E] interaction
+    // 6. Restauración automática al acercarse a un árbol latente
     this.checkDormantTrees(playerPos);
 
     // 7. Check Biome / Region trigger
-    this.updateBiome(playerPos);
+    this.updateBiome(playerPos, isPlayerInClearing, isPlayerNearSun);
   }
 
-  collectMote(mote) {
-    mote.collected = true;
-    this.stats.motesCollected++;
-
-    // Audio chime
-    if (this.audio) {
-      this.audio.playMoteChime();
-    }
-
-    // Animate mote shrinking & floating away
-    const startScale = mote.group.scale.x;
-    let progress = 0;
-    const shrink = () => {
-      progress += 0.08;
-      if (progress < 1) {
-        const s = (1 - progress) * startScale;
-        mote.group.scale.set(s, s, s);
-        mote.group.position.y += 0.1;
-        requestAnimationFrame(shrink);
-      } else {
-        this.scene.remove(mote.group);
-      }
-    };
-    shrink();
-
-    if (this.onMoteCollect) {
-      this.onMoteCollect(this.stats.motesCollected);
-    }
-
-    if (this.onToast) {
-      this.onToast(`✦ Destello de Luz recogido (${this.stats.motesCollected} Destellos)`);
-    }
-  }
-
+  /**
+   * Al acercarse el jugador al árbol sin color, este recupera su color automáticamente
+   */
   checkDormantTrees(playerPos) {
-    const interactRadius = 6.2;
-    let closestDormant = null;
-    let minDist = Infinity;
+    const interactRadius = 6.5;
 
     this.trees.forEach(tree => {
       if (!tree.isRestored) {
         const dist = playerPos.distanceTo(tree.group.position);
-        if (dist < interactRadius && dist < minDist) {
-          minDist = dist;
-          closestDormant = tree;
+        if (dist < interactRadius) {
+          tree.restore();
+          this.stats.treesRestored++;
+
+          if (this.audio) {
+            this.audio.playRestorationBloom();
+          }
+
+          if (this.onTreeRestore) {
+            this.onTreeRestore(this.stats.treesRestored);
+          }
+
+          if (this.onToast) {
+            this.onToast(`🌿 Árbol despertado: ¡los colores florecen!`);
+          }
         }
       }
     });
-
-    this.nearbyDormantTree = closestDormant;
-    return closestDormant;
   }
 
-  restoreNearbyTree() {
-    if (!this.nearbyDormantTree || this.nearbyDormantTree.isRestored) return false;
+  updateBiome(playerPos, isPlayerInClearing = false, isPlayerNearSun = false) {
+    let biome = 'Avenida de los Bocetos';
 
-    // Check if player has motes
-    if (this.stats.motesCollected <= 0) {
-      if (this.onToast) {
-        this.onToast(`¡Recoge Destellos de Luz ✦ para despertar este árbol latente!`);
-      }
-      return false;
-    }
-
-    // Spend 1 mote to restore
-    this.stats.motesCollected--;
-    this.stats.treesRestored++;
-    if (this.onMoteCollect) this.onMoteCollect(this.stats.motesCollected);
-
-    // Restore tree geometry & colors
-    this.nearbyDormantTree.restore();
-
-    // Audio bloom sound
-    if (this.audio) {
-      this.audio.playRestorationBloom();
-    }
-
-    if (this.onTreeRestore) {
-      this.onTreeRestore(this.stats.treesRestored);
-    }
-
-    if (this.onToast) {
-      this.onToast(`🌿 ¡Árbol Latente Restaurado! ¡Los colores despiertan!`);
-    }
-
-    this.nearbyDormantTree = null;
-    return true;
-  }
-
-  updateBiome(playerPos) {
-    let biome = 'Avenida Bicromática';
-
-    if (playerPos.z < -45) {
-      biome = 'Horizonte del Solsticio Celestial';
-    } else if (playerPos.x < -20) {
+    if (isPlayerInClearing) {
+      biome = 'Mirador de las Estrellas';
+    } else if (isPlayerNearSun) {
+      biome = 'Umbral del Sol Celestial';
+    } else if (playerPos.x < -20 && playerPos.z < -45) {
+      biome = 'Bosque Amatista';
+    } else if (playerPos.x > 20 && playerPos.z < -30 && playerPos.z > -130) {
+      biome = 'Bosque Carmín de Fuego';
+    } else if (playerPos.x < -15 && playerPos.z >= -45) {
       biome = 'Arboleda de Cobalto';
-    } else if (playerPos.x > 20) {
-      biome = 'Claro Prismático';
+    } else if (playerPos.x > 15 && playerPos.z <= -130) {
+      biome = 'Claro Solar Dorado';
     } else if (playerPos.z > 20) {
       biome = 'Colina de Contornos';
     }
