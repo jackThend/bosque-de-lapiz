@@ -19,28 +19,20 @@ class ColoredPencilForestApp {
     this.world = null;
     this.controls = null;
 
-    // UI Cache
+    // UI Cache - Minimalist (Zone name, Audio, Wind, Start entrance)
     this.ui = {
-      restoredCount: document.getElementById('restoredCount'),
       biomeName: document.getElementById('biomeName'),
       biomePill: document.getElementById('biomePill'),
-      toast: document.getElementById('toastNotification'),
-      toastText: document.getElementById('toastText'),
-      trackFill: document.getElementById('trackFill'),
       startOverlay: document.getElementById('startOverlay'),
       btnStart: document.getElementById('btnStart'),
-      helpModal: document.getElementById('helpModal'),
-      btnHelp: document.getElementById('btnHelp'),
-      closeHelp: document.getElementById('closeHelp'),
-      btnResumeHelp: document.getElementById('btnResumeHelp'),
-      sketchbookModal: document.getElementById('sketchbookModal'),
-      btnSketchbook: document.getElementById('btnSketchbook'),
-      closeSketchbook: document.getElementById('closeSketchbook'),
-      btnResumeSketchbook: document.getElementById('btnResumeSketchbook'),
       btnWind: document.getElementById('btnWind'),
       btnAudio: document.getElementById('btnAudio'),
       iconAudioOn: document.getElementById('iconAudioOn'),
       iconAudioOff: document.getElementById('iconAudioOff'),
+      toast: document.getElementById('toastNotification'),
+      toastText: document.getElementById('toastText'),
+      trackFill: document.getElementById('trackFill'),
+      restoredCount: document.getElementById('restoredCount'),
     };
 
     this.toastTimer = null;
@@ -73,7 +65,7 @@ class ColoredPencilForestApp {
       powerPreference: 'high-performance',
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0));
     this.container.appendChild(this.renderer.domElement);
 
     // 4. Subtle ambient scene light
@@ -86,13 +78,17 @@ class ColoredPencilForestApp {
 
     // 6. Connect World events to UI
     this.world.onTreeRestore = (count) => {
-      this.ui.restoredCount.textContent = count;
-      this.ui.restoredCount.classList.add('pulse');
-      setTimeout(() => this.ui.restoredCount.classList.remove('pulse'), 300);
+      if (this.ui.restoredCount) {
+        this.ui.restoredCount.textContent = count;
+        this.ui.restoredCount.classList.add('pulse');
+        setTimeout(() => this.ui.restoredCount.classList.remove('pulse'), 300);
+      }
     };
 
     this.world.onBiomeChange = (biome) => {
-      this.ui.biomeName.textContent = biome;
+      if (this.ui.biomeName) {
+        this.ui.biomeName.textContent = biome;
+      }
     };
 
     this.world.onToast = (message) => {
@@ -110,52 +106,42 @@ class ColoredPencilForestApp {
   }
 
   bindUI() {
-    // Start button
-    this.ui.btnStart.addEventListener('click', () => {
+    // Minimalist entrance click
+    const enterWorld = () => {
       this.audio.init();
       this.audio.resume();
-      this.ui.startOverlay.classList.add('hidden');
+      if (this.ui.startOverlay) {
+        this.ui.startOverlay.classList.add('hidden');
+      }
       this.renderer.domElement.requestPointerLock();
-      this.showToast('Bienvenido al Bosque de Lápiz de Colores');
-    });
+    };
+
+    if (this.ui.btnStart) {
+      this.ui.btnStart.addEventListener('click', enterWorld);
+      this.ui.btnStart.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') enterWorld();
+      });
+    }
 
     // Wind toggle
-    this.ui.btnWind.addEventListener('click', () => {
-      const active = this.audio.toggleWind();
-      this.ui.btnWind.classList.toggle('active', active);
-    });
+    if (this.ui.btnWind) {
+      this.ui.btnWind.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const active = this.audio.toggleWind();
+        this.ui.btnWind.classList.toggle('active', active);
+      });
+    }
 
     // Audio toggle
-    this.ui.btnAudio.addEventListener('click', () => {
-      const enabled = this.audio.toggleAudio();
-      this.ui.btnAudio.classList.toggle('active', enabled);
-      this.ui.iconAudioOn.classList.toggle('hidden', !enabled);
-      this.ui.iconAudioOff.classList.toggle('hidden', enabled);
-    });
-
-    // Help modal
-    const openHelp = () => {
-      document.exitPointerLock();
-      this.ui.helpModal.classList.remove('hidden');
-    };
-    const closeHelp = () => {
-      this.ui.helpModal.classList.add('hidden');
-    };
-    this.ui.btnHelp.addEventListener('click', openHelp);
-    this.ui.closeHelp.addEventListener('click', closeHelp);
-    this.ui.btnResumeHelp.addEventListener('click', closeHelp);
-
-    // Sketchbook modal
-    const openSketchbook = () => {
-      document.exitPointerLock();
-      this.ui.sketchbookModal.classList.remove('hidden');
-    };
-    const closeSketchbook = () => {
-      this.ui.sketchbookModal.classList.add('hidden');
-    };
-    this.ui.btnSketchbook.addEventListener('click', openSketchbook);
-    this.ui.closeSketchbook.addEventListener('click', closeSketchbook);
-    this.ui.btnResumeSketchbook.addEventListener('click', closeSketchbook);
+    if (this.ui.btnAudio) {
+      this.ui.btnAudio.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const enabled = this.audio.toggleAudio();
+        this.ui.btnAudio.classList.toggle('active', enabled);
+        if (this.ui.iconAudioOn) this.ui.iconAudioOn.classList.toggle('hidden', !enabled);
+        if (this.ui.iconAudioOff) this.ui.iconAudioOff.classList.toggle('hidden', enabled);
+      });
+    }
   }
 
   showToast(text) {
@@ -171,7 +157,7 @@ class ColoredPencilForestApp {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0));
   }
 
   animate() {
@@ -183,14 +169,16 @@ class ColoredPencilForestApp {
     // 1. Update exploration controller
     this.controls.update(delta);
 
-    // 2. Track distance for bottom progress bar
+    // 2. Track distance
     const stepDist = this.camera.position.distanceTo(this.lastPosition);
     if (stepDist > 0.01) {
       this.exploredDistance += stepDist;
       this.lastPosition.copy(this.camera.position);
 
-      const progress = Math.min(100, 20 + (this.exploredDistance / 400) * 80);
-      this.ui.trackFill.style.width = `${progress}%`;
+      if (this.ui.trackFill) {
+        const progress = Math.min(100, 20 + (this.exploredDistance / 400) * 80);
+        this.ui.trackFill.style.width = `${progress}%`;
+      }
     }
 
     // 3. Update world systems (automatic day/night, stars, celestial mandala, trees, clearing & comet)

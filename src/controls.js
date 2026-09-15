@@ -42,6 +42,13 @@ export class FirstPersonController {
     this.bobTimer = 0;
     this.baseFov = camera.fov;
 
+    // Pre-allocated scratch objects to prevent per-frame GC allocations
+    this._euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    this._forward = new THREE.Vector3();
+    this._right = new THREE.Vector3();
+    this._moveVector = new THREE.Vector3();
+    this._axisY = new THREE.Vector3(0, 1, 0);
+
     this.onInteract = null;
     this.onStep = null;
 
@@ -164,34 +171,32 @@ export class FirstPersonController {
   }
 
   update(delta) {
-    // 1. Update camera rotation from yaw & pitch
-    const euler = new THREE.Euler(0, 0, 0, 'YXZ');
-    euler.x = this.pitch;
-    euler.y = this.yaw;
-    this.camera.quaternion.setFromEuler(euler);
+    // 1. Update camera rotation from yaw & pitch (zero-allocation)
+    this._euler.set(this.pitch, this.yaw, 0, 'YXZ');
+    this.camera.quaternion.setFromEuler(this._euler);
 
-    // 2. Compute movement vectors
+    // 2. Compute movement vectors (zero-allocation)
     const moveSpeed = this.keys.sprint ? 9.5 : 5.2;
     this.direction.z = Number(this.keys.forward) - Number(this.keys.backward);
     this.direction.x = Number(this.keys.right) - Number(this.keys.left);
     this.direction.normalize();
 
     // Forward & right vectors on XZ plane
-    const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
-    const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
+    this._forward.set(0, 0, -1).applyAxisAngle(this._axisY, this.yaw);
+    this._right.set(1, 0, 0).applyAxisAngle(this._axisY, this.yaw);
 
-    const moveVector = new THREE.Vector3();
-    if (this.direction.z !== 0) moveVector.addScaledVector(forward, this.direction.z);
-    if (this.direction.x !== 0) moveVector.addScaledVector(right, this.direction.x);
+    this._moveVector.set(0, 0, 0);
+    if (this.direction.z !== 0) this._moveVector.addScaledVector(this._forward, this.direction.z);
+    if (this.direction.x !== 0) this._moveVector.addScaledVector(this._right, this.direction.x);
 
     // Smooth inertia
     const friction = 10.0;
     this.velocity.x -= this.velocity.x * friction * delta;
     this.velocity.z -= this.velocity.z * friction * delta;
 
-    if (moveVector.lengthSq() > 0) {
-      this.velocity.x += moveVector.x * moveSpeed * friction * delta;
-      this.velocity.z += moveVector.z * moveSpeed * friction * delta;
+    if (this._moveVector.lengthSq() > 0) {
+      this.velocity.x += this._moveVector.x * moveSpeed * friction * delta;
+      this.velocity.z += this._moveVector.z * moveSpeed * friction * delta;
     }
 
     // Apply movement

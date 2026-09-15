@@ -1264,25 +1264,37 @@ export function createShootingStarAndComet() {
             }
           } else {
             anyMeteorActive = true;
-            const currentHead = m.origin.clone().lerp(m.target, m.progress);
-            const totalTravel = m.target.clone().sub(m.origin);
-            const dir = totalTravel.clone().normalize();
-            const trailLen = Math.min(26.0, totalTravel.length() * m.progress);
+            const ox = m.origin.x, oy = m.origin.y, oz = m.origin.z;
+            const tx = m.target.x, ty = m.target.y, tz = m.target.z;
+
+            const hx = ox + (tx - ox) * m.progress;
+            const hy = oy + (ty - oy) * m.progress;
+            const hz = oz + (tz - oz) * m.progress;
+
+            const tdx = tx - ox;
+            const tdy = ty - oy;
+            const tdz = tz - oz;
+            const travelLen = Math.hypot(tdx, tdy, tdz) || 1.0;
+            const invTravel = 1.0 / travelLen;
+            const dirX = tdx * invTravel;
+            const dirY = tdy * invTravel;
+            const dirZ = tdz * invTravel;
+            const trailLen = Math.min(26.0, travelLen * m.progress);
 
             for (let i = 0; i < segsPerMeteor; i++) {
               const fracA = i / segsPerMeteor;
               const fracB = (i + 1) / segsPerMeteor;
 
-              const p1 = currentHead.clone().addScaledVector(dir, -fracA * trailLen);
-              const p2 = currentHead.clone().addScaledVector(dir, -fracB * trailLen);
+              const lenA = fracA * trailLen;
+              const lenB = fracB * trailLen;
 
               const idx = baseOffset + i * 6;
-              posArr[idx] = p1.x;
-              posArr[idx + 1] = p1.y;
-              posArr[idx + 2] = p1.z;
-              posArr[idx + 3] = p2.x;
-              posArr[idx + 4] = p2.y;
-              posArr[idx + 5] = p2.z;
+              posArr[idx]     = hx - dirX * lenA;
+              posArr[idx + 1] = hy - dirY * lenA;
+              posArr[idx + 2] = hz - dirZ * lenA;
+              posArr[idx + 3] = hx - dirX * lenB;
+              posArr[idx + 4] = hy - dirY * lenB;
+              posArr[idx + 5] = hz - dirZ * lenB;
 
               const fadeA = (1.0 - fracA) * Math.sin(m.progress * Math.PI);
               const fadeB = (1.0 - fracB) * Math.sin(m.progress * Math.PI);
@@ -1337,15 +1349,23 @@ export function createShootingStarAndComet() {
             cometGroup.visible = false;
           }
         } else {
-          // Posición de la cabeza
-          const head = cometStart.clone().lerp(cometEnd, cometProgress);
-          cometHeadMesh.position.copy(head);
+          // Posición de la cabeza (zero-allocation)
+          const headX = cometStart.x + (cometEnd.x - cometStart.x) * cometProgress;
+          const headY = cometStart.y + (cometEnd.y - cometStart.y) * cometProgress;
+          const headZ = cometStart.z + (cometEnd.z - cometStart.z) * cometProgress;
+
+          cometHeadMesh.position.set(headX, headY, headZ);
           cometHeadMesh.rotation.z = time * 0.8;
           cometHeadMesh.rotation.x = Math.sin(time * 0.5) * 0.3;
-          cometLight.position.copy(head);
+          cometLight.position.set(headX, headY, headZ);
 
-          const travelDir = cometEnd.clone().sub(cometStart).normalize();
-          const oppDir = travelDir.clone().negate();
+          const cdx = cometEnd.x - cometStart.x;
+          const cdy = cometEnd.y - cometStart.y;
+          const cdz = cometEnd.z - cometStart.z;
+          const cTravelLen = Math.hypot(cdx, cdy, cdz) || 1.0;
+          const oppDirX = -(cdx / cTravelLen);
+          const oppDirY = -(cdy / cTravelLen);
+          const oppDirZ = -(cdz / cTravelLen);
 
           const cPosArr = cometTailGeom.attributes.position.array;
           const cColArr = cometTailGeom.attributes.color.array;
@@ -1358,17 +1378,17 @@ export function createShootingStarAndComet() {
             const spread = (Math.random() - 0.5) * (isDustTail ? 0.42 : 0.16);
             const tailLength = isDustTail ? 70.0 : 95.0;
 
-            let prevX = head.x;
-            let prevY = head.y;
-            let prevZ = head.z;
+            let prevX = headX;
+            let prevY = headY;
+            let prevZ = headZ;
 
             for (let s = 1; s <= cometTailSegs; s++) {
               const u = s / cometTailSegs;
               const curve = isDustTail ? Math.sin(u * 1.5) * 8.0 : 0;
 
-              const currX = head.x + oppDir.x * (u * tailLength) + spread * (u * 22) + curve;
-              const currY = head.y + oppDir.y * (u * tailLength) + curve * 0.7;
-              const currZ = head.z + oppDir.z * (u * tailLength) + spread * (u * 22);
+              const currX = headX + oppDirX * (u * tailLength) + spread * (u * 22) + curve;
+              const currY = headY + oppDirY * (u * tailLength) + curve * 0.7;
+              const currZ = headZ + oppDirZ * (u * tailLength) + spread * (u * 22);
 
               cPosArr[pIdx++] = prevX;
               cPosArr[pIdx++] = prevY;

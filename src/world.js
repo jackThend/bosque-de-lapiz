@@ -46,6 +46,14 @@ export class WorldManager {
     this.onBiomeChange = null;
     this.onToast = null;
 
+    // Pre-allocated scratch color objects for zero-allocation day/night lerps
+    this.colNight = new THREE.Color(PALETTES.night.background);
+    this.colDay = new THREE.Color(PALETTES.day.background);
+    this.fogNight = new THREE.Color(PALETTES.night.skyFog);
+    this.fogDay = new THREE.Color(PALETTES.day.skyFog);
+    this.currentBgColor = new THREE.Color();
+    this.currentFogColor = new THREE.Color();
+
     this.initWorld();
   }
 
@@ -302,14 +310,12 @@ export class WorldManager {
 
     this.isDayMode = this.nightFactor < 0.5;
 
-    // Smoothly interpolate background and fog colors
-    const colNight = new THREE.Color(PALETTES.night.background);
-    const colDay = new THREE.Color(PALETTES.day.background);
-    this.scene.background = colDay.clone().lerp(colNight, this.nightFactor);
+    // Smoothly interpolate background and fog colors (zero-allocation)
+    this.currentBgColor.copy(this.colDay).lerp(this.colNight, this.nightFactor);
+    this.scene.background.copy(this.currentBgColor);
 
-    const fogNight = new THREE.Color(PALETTES.night.skyFog);
-    const fogDay = new THREE.Color(PALETTES.day.skyFog);
-    this.scene.fog.color = fogDay.clone().lerp(fogNight, this.nightFactor);
+    this.currentFogColor.copy(this.fogDay).lerp(this.fogNight, this.nightFactor);
+    this.scene.fog.color.copy(this.currentFogColor);
 
     // Sync body theme class on threshold crossing
     if (this.isDayMode !== this.lastDayModeState) {

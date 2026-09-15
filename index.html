@@ -17,33 +17,26 @@
   <div class="paper-overlay"></div>
   <div class="vignette-overlay"></div>
 
-  <!-- In-Game HUD -->
+  <!-- In-Game HUD: Minimalist (Zone Name, Wind, Music) -->
   <header class="hud-header">
-    <!-- Top Left Branding & Biome -->
+    <!-- Top Left Zone Name -->
     <div class="hud-left">
-      <h1 class="forest-title">El Bosque de Lápiz de Colores</h1>
       <div class="biome-pill" id="biomePill">
         <span class="biome-dot"></span>
         <span class="biome-name" id="biomeName">Avenida de los Bocetos</span>
       </div>
     </div>
 
-    <!-- Top Right Counters & Controls -->
+    <!-- Top Right Controls (Wind & Music) -->
     <div class="hud-right">
-      <div class="stat-pill restored-pill" title="Árboles restaurados">
-        <span class="stat-icon">🌿</span>
-        <span class="stat-value" id="restoredCount">0</span>
-        <span class="stat-label">Restaurados</span>
-      </div>
-
       <div class="hud-actions">
-        <button class="icon-btn active" id="btnWind" title="Activar/Desactivar Viento">
+        <button class="icon-btn active" id="btnWind" title="Viento">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path>
           </svg>
         </button>
 
-        <button class="icon-btn active" id="btnAudio" title="Activar/Desactivar Audio">
+        <button class="icon-btn active" id="btnAudio" title="Música y Ambiente">
           <svg id="iconAudioOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -55,151 +48,21 @@
             <line x1="17" y1="9" x2="23" y2="15"></line>
           </svg>
         </button>
-
-        <button class="icon-btn" id="btnSketchbook" title="Cuaderno de Bocetos">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            <line x1="8" y1="7" x2="16" y2="7"></line>
-            <line x1="8" y1="11" x2="14" y2="11"></line>
-          </svg>
-        </button>
-
-        <button class="icon-btn" id="btnHelp" title="Controles e Información">
-          <span class="help-symbol">?</span>
-        </button>
       </div>
     </div>
   </header>
 
-  <!-- Reticle / Crosshair -->
+  <!-- Reticle / Crosshair (Subtle) -->
   <div class="reticle" id="reticle">
     <div class="reticle-dot"></div>
-    <div class="reticle-ring"></div>
   </div>
 
-  <!-- Notification Toast -->
-  <div class="toast-notification" id="toastNotification">
-    <span class="toast-icon">✨</span>
-    <span class="toast-text" id="toastText">Nueva Región Descubierta</span>
-  </div>
-
-  <!-- Bottom Exploration Track Line -->
-  <div class="bottom-track-container">
-    <div class="bottom-track-bar">
-      <div class="bottom-track-fill" id="trackFill"></div>
-    </div>
-    <span class="bottom-track-label" id="trackLabel">Paseando por las arboledas de grafito</span>
-  </div>
-
-  <!-- Start Overlay -->
+  <!-- Minimal Start Screen -->
   <div class="overlay-modal" id="startOverlay">
-    <div class="modal-card start-card">
-      <div class="sketch-accent-top"></div>
-      <h1 class="start-title">El Bosque de Lápiz de Colores</h1>
-      <p class="start-subtitle">Un santuario 3D generado proceduralmente y dibujado enteramente con trazos vivos de lápiz</p>
-      
-      <div class="start-preview-badge">
-        <span>Avenida Bicromática • Shaders de Trazos Manuales • Audio Procedural</span>
-      </div>
-
-      <div class="controls-hint">
-        <div class="hint-item"><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> Caminar</div>
-        <div class="hint-item"><span class="k">Ratón</span> Mirar alrededor</div>
-        <div class="hint-item"><span class="k">Shift</span> Correr</div>
-        <div class="hint-item"><span class="k">Espacio</span> Saltar</div>
-        <div class="hint-item">🌿 Acércate a los árboles para revivirlos</div>
-      </div>
-
-      <button class="btn-start" id="btnStart">
-        <span>Entrar al Dibujo</span>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
-
-      <p class="credit-note">Inspirado en <strong>Bee (@thtbee_)</strong> &amp; creado con Gemini &amp; Three.js</p>
-    </div>
-  </div>
-
-  <!-- Help / Info Modal -->
-  <div class="modal-backdrop hidden" id="helpModal">
-    <div class="modal-card">
-      <button class="close-btn" id="closeHelp">&times;</button>
-      <h2>El Bosque de Lápiz de Colores</h2>
-      <p class="modal-desc">
-        Un paisaje onírico 3D generativo renderizado completamente en trazos de lápices de colores hechos a mano. 
-        Cada árbol, contorno topográfico de elevación y anillo celestial está construido a partir de geometría lineal 
-        con variaciones orgánicas de mina, textura y dispersión cromática.
-      </p>
-
-      <h3>Controles</h3>
-      <ul class="control-list">
-        <li><strong>W, A, S, D / Flechas:</strong> Moverse por las colinas de papel</li>
-        <li><strong>Ratón:</strong> Mirar alrededor (Haz clic en la pantalla para fijar el cursor)</li>
-        <li><strong>Shift:</strong> Correr con estelas de viento</li>
-        <li><strong>Espacio:</strong> Saltar sobre raíces y elevaciones</li>
-        <li><strong>Restauración:</strong> Simplemente acércate a cualquier árbol latente para que despierte</li>
-        <li><strong>Ciclo Día/Noche:</strong> Transición atmosférica automática entre la noche estrellada y el blanco papel diurno</li>
-      </ul>
-
-      <h3>Misterios del Bosque</h3>
-      <p class="modal-desc">
-        • <strong>Restauración Fluida:</strong> Los árboles grises latentes anhelan color. Camina hacia ellos y sus copas florecerán al instante en vibrantes tonos de lápiz de color y extenderán sus raíces vivas.<br>
-        • <strong>Mirador de las Estrellas (Claro Elevado):</strong> Sube a la gran meseta elevada sin árboles al oeste del camino. Desde allí, al mirar al cielo, contemplarás una pacífica lluvia de estrellas cayendo lentamente hasta tocar el suelo.<br>
-        • <strong>El Gran Cometa Ceremonial:</strong> Al caminar hasta el Sol celestial en el horizonte y darte vuelta mirando hacia atrás (al lado opuesto del sol), un inmenso cometa con estrella en la punta cruzará el firmamento majestuosamente y descenderá fuera del mundo.
-      </p>
-
-      <div class="modal-footer">
-        <button class="btn-action" id="btnResumeHelp">Continuar Exploración</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sketchbook / Journal Modal -->
-  <div class="modal-backdrop hidden" id="sketchbookModal">
-    <div class="modal-card sketchbook-card">
-      <button class="close-btn" id="closeSketchbook">&times;</button>
-      <h2>Cuaderno del Botánico</h2>
-      <p class="modal-desc">Catálogo de flora procedural en el Bosque de Lápiz de Colores</p>
-      
-      <div class="flora-grid">
-        <div class="flora-item">
-          <div class="flora-swatch swatch-dual"></div>
-          <div class="flora-info">
-            <h4>Ardor Bicromático</h4>
-            <p>Tronco de líneas de grafito, con la mitad de su copa ardiendo en brasas bermellón y la otra en azul cerúleo.</p>
-          </div>
-        </div>
-
-        <div class="flora-item">
-          <div class="flora-swatch swatch-willow"></div>
-          <div class="flora-info">
-            <h4>Arboleda de Cobalto</h4>
-            <p>Copas esbeltas de trazos cian y cerúleos que se alzan en bucles armónicos de boceto sobre las colinas.</p>
-          </div>
-        </div>
-
-        <div class="flora-item">
-          <div class="flora-swatch swatch-scribble"></div>
-          <div class="flora-info">
-            <h4>Nube Luminosa de Garabatos</h4>
-            <p>Forjada a partir de bucles continuos de mina plateada y violeta, irradiando suaves destellos estelares hacia el firmamento.</p>
-          </div>
-        </div>
-
-        <div class="flora-item">
-          <div class="flora-swatch swatch-celestial"></div>
-          <div class="flora-info">
-            <h4>Símbolo y Dial Celestial</h4>
-            <p>Un antiguo reloj concéntrico grabado en el horizonte, que rota lentamente como la luna durante la noche y reposa firme como el sol durante el día, custodiado por esferas orbitales.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn-action" id="btnResumeSketchbook">Cerrar Cuaderno</button>
-      </div>
+    <div class="minimal-start" id="btnStart" role="button" tabindex="0" title="Entrar a bosque de lápiz">
+      <h1 class="minimal-title">bosque de lápiz</h1>
+      <div class="minimal-stroke"></div>
+      <span class="minimal-hint">haz clic para entrar</span>
     </div>
   </div>
 
