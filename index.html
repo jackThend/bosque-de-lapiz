@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Colored Pencil Forest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="night-mode">
+  <!-- 3D Canvas Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Noise and Paper Grain Texture Overlay -->
+  <div class="paper-overlay"></div>
+  <div class="vignette-overlay"></div>
+
+  <!-- In-Game HUD -->
+  <header class="hud-header">
+    <!-- Top Left Branding & Biome -->
+    <div class="hud-left">
+      <h1 class="forest-title">The Colored Pencil Forest</h1>
+      <div class="biome-pill" id="biomePill">
+        <span class="biome-dot"></span>
+        <span class="biome-name" id="biomeName">Dual Chromatic Avenue</span>
+      </div>
+    </div>
+
+    <!-- Top Right Counters & Controls -->
+    <div class="hud-right">
+      <div class="stat-pill motes-pill" title="Collected Light Motes">
+        <span class="stat-icon">✦</span>
+        <span class="stat-value" id="motesCount">0</span>
+        <span class="stat-label">Motes</span>
+      </div>
+
+      <div class="stat-pill restored-pill" title="Restored Dormant Trees">
+        <span class="stat-icon">🌿</span>
+        <span class="stat-value" id="restoredCount">0</span>
+        <span class="stat-label">Restored</span>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn active" id="btnWind" title="Toggle Wind Ambiance">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="btnDayNight" title="Switch Day/Night Palette">
+          <svg id="iconSun" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <circle cx="12" cy="12" r="5"></circle>
+            <path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+          </svg>
+        </button>
+
+        <button class="icon-btn active" id="btnAudio" title="Toggle Audio">
+          <svg id="iconAudioOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconAudioOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="btnSketchbook" title="Open Sketchbook Journal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <line x1="8" y1="7" x2="16" y2="7"></line>
+            <line x1="8" y1="11" x2="14" y2="11"></line>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="btnHelp" title="Controls and Information">
+          <span class="help-symbol">?</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Reticle / Crosshair -->
+  <div class="reticle" id="reticle">
+    <div class="reticle-dot"></div>
+    <div class="reticle-ring"></div>
+  </div>
+
+  <!-- Interactive Prompt -->
+  <div class="interact-prompt" id="interactPrompt">
+    <span class="key-badge">E</span>
+    <span class="prompt-text" id="promptText">Channel Light to Restore Tree</span>
+  </div>
+
+  <!-- Notification Toast -->
+  <div class="toast-notification" id="toastNotification">
+    <span class="toast-icon">✨</span>
+    <span class="toast-text" id="toastText">New Region Discovered</span>
+  </div>
+
+  <!-- Bottom Exploration Track Line -->
+  <div class="bottom-track-container">
+    <div class="bottom-track-bar">
+      <div class="bottom-track-fill" id="trackFill"></div>
+    </div>
+    <span class="bottom-track-label" id="trackLabel">Wandering through the Sketched Groves</span>
+  </div>
+
+  <!-- Start Overlay -->
+  <div class="overlay-modal" id="startOverlay">
+    <div class="modal-card start-card">
+      <div class="sketch-accent-top"></div>
+      <h1 class="start-title">The Colored Pencil Forest</h1>
+      <p class="start-subtitle">An autogenerated 3D sanctuary drawn entirely of living pencil strokes</p>
+      
+      <div class="start-preview-badge">
+        <span>Dual Chromatic Avenue • Hand-drawn Shaders • Procedural Audio</span>
+      </div>
+
+      <div class="controls-hint">
+        <div class="hint-item"><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> Walk</div>
+        <div class="hint-item"><span class="k">Mouse</span> Look Around</div>
+        <div class="hint-item"><span class="k">Shift</span> Sprint</div>
+        <div class="hint-item"><span class="k">Space</span> Jump</div>
+        <div class="hint-item"><span class="k">E</span> Restore Trees</div>
+      </div>
+
+      <button class="btn-start" id="btnStart">
+        <span>Step into the Sketch</span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+
+      <p class="credit-note">Inspired by <strong>Bee (@thtbee_)</strong> &amp; crafted with Gemini &amp; Three.js</p>
+    </div>
+  </div>
+
+  <!-- Help / Info Modal -->
+  <div class="modal-backdrop hidden" id="helpModal">
+    <div class="modal-card">
+      <button class="close-btn" id="closeHelp">&times;</button>
+      <h2>The Colored Pencil Forest</h2>
+      <p class="modal-desc">
+        A generative 3D dreamscape rendered completely in hand-sketched colored pencil strokes. 
+        Each tree, grass tuft, elevation contour, and celestial ring is built from parametric line geometry 
+        with organic lead jitter, taper, and chromatic dispersion.
+      </p>
+
+      <h3>Controls</h3>
+      <ul class="control-list">
+        <li><strong>W, A, S, D / Arrows:</strong> Move across the paper hills</li>
+        <li><strong>Mouse:</strong> Look around (Click canvas to lock cursor)</li>
+        <li><strong>Shift:</strong> Sprint forward with wind trails</li>
+        <li><strong>Space:</strong> Jump over roots and ridges</li>
+        <li><strong>E:</strong> Awaken dormant graphite trees using gathered Motes</li>
+        <li><strong>☀️ Icon:</strong> Switch between Midnight Slate and Cream Parchment mode</li>
+      </ul>
+
+      <h3>Forest Mysteries</h3>
+      <p class="modal-desc">
+        • <strong>Motes:</strong> Luminous pencil sparks drift between branches. Step near them to gather their warmth.<br>
+        • <strong>Restoration:</strong> Dormant grey trees hunger for color. Approach them and press <strong>[E]</strong> to blossom their canopies into vibrant colored pencil hues!
+      </p>
+
+      <div class="modal-footer">
+        <button class="btn-action" id="btnResumeHelp">Resume Journey</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sketchbook / Journal Modal -->
+  <div class="modal-backdrop hidden" id="sketchbookModal">
+    <div class="modal-card sketchbook-card">
+      <button class="close-btn" id="closeSketchbook">&times;</button>
+      <h2>Botanist's Sketchbook</h2>
+      <p class="modal-desc">Catalog of procedural flora in the Colored Pencil Forest</p>
+      
+      <div class="flora-grid">
+        <div class="flora-item">
+          <div class="flora-swatch swatch-dual"></div>
+          <div class="flora-info">
+            <h4>Dual Chromatic Ardor</h4>
+            <p>Trunk of deep graphite lines, with half its crown blazing in vermillion ember and the other in cerulean blue.</p>
+          </div>
+        </div>
+
+        <div class="flora-item">
+          <div class="flora-swatch swatch-willow"></div>
+          <div class="flora-info">
+            <h4>Cascading Cyan Willow</h4>
+            <p>Draped in hundreds of hanging pencil filaments that sway gently to procedural mountain breezes.</p>
+          </div>
+        </div>
+
+        <div class="flora-item">
+          <div class="flora-swatch swatch-scribble"></div>
+          <div class="flora-info">
+            <h4>Luminous Scribble Cloud</h4>
+            <p>Spun from continuous loops of silver-white and violet lead, radiating soft starry motes into the sky.</p>
+          </div>
+        </div>
+
+        <div class="flora-item">
+          <div class="flora-swatch swatch-celestial"></div>
+          <div class="flora-info">
+            <h4>Celestial Dial</h4>
+            <p>An ancient concentric sundial etched high into the sky, tracking the eternal dance of light and shadow.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-action" id="btnResumeSketchbook">Close Sketchbook</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
