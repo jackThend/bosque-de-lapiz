@@ -910,6 +910,286 @@ export function createPencilTree(config = {}) {
 }
 
 /**
+ * Genera la geometría completa (tronco + raíces + copa) de un árbol en arrays continuos,
+ * sumando un offset de mundo para permitir fusionar múltiples árboles en una sola malla.
+ */
+export function generateTreeSegments(config, outPositions, outColors, worldOffset = null) {
+  const {
+    type = 'scribble',
+    height = 9.5,
+    trunkRadius = 0.85,
+    crownRadius = 5.2,
+    position = new THREE.Vector3(0, 0, 0),
+    palette = 'red',
+    isRestored = true,
+  } = config;
+
+  const ox = worldOffset ? worldOffset.x : 0;
+  const oy = worldOffset ? worldOffset.y : 0;
+  const oz = worldOffset ? worldOffset.z : 0;
+
+  const pal = TREE_PALETTES[palette] || TREE_PALETTES.red;
+  const palBlue = TREE_PALETTES.blue;
+  const palRed = TREE_PALETTES.red;
+
+  const dormantTrunk = new THREE.Color(0x232733);
+  const graphiteBlack = new THREE.Color(0x050505);
+  const leadThick = 0.032;
+
+  // 1. TRONCO Y RAÍCES
+  const numStrands = 40;
+  const trunkSteps = 20;
+  const branchEndpoints = [];
+
+  for (let s = 0; s < numStrands; s++) {
+    const angle = (s / numStrands) * Math.PI * 2;
+    const isBlackLine = (s % 3 === 0);
+    let strandCol = graphiteBlack;
+    if (!isBlackLine) {
+      if (type === 'dual') {
+        const sidePal = Math.cos(angle) > 0 ? palRed : palBlue;
+        strandCol = Math.random() > 0.4 ? sidePal.trunkDominant : sidePal.trunkLighter;
+      } else {
+        strandCol = Math.random() > 0.4 ? pal.trunkDominant : pal.trunkLighter;
+      }
+    }
+    if (!isRestored) strandCol = dormantTrunk;
+
+    const rootSpread = 4.2 + Math.random() * 4.3;
+    const rootSteps = 8;
+    let rxPrev = Math.cos(angle) * (trunkRadius * 2.6 + rootSpread);
+    let rzPrev = Math.sin(angle) * (trunkRadius * 2.6 + rootSpread);
+    let ryPrev = getTerrainHeight(position.x + rxPrev, position.z + rzPrev) - position.y + 0.04;
+
+    for (let r = rootSteps - 1; r >= 0; r--) {
+      const u = r / rootSteps;
+      const dist = trunkRadius * 2.6 + u * rootSpread;
+      const meander = Math.sin(u * 3.8 + s) * 0.35 * u;
+      const rxCurr = Math.cos(angle) * dist + meander;
+      const rzCurr = Math.sin(angle) * dist + meander;
+      const ryCurr = getTerrainHeight(position.x + rxCurr, position.z + rzCurr) - position.y + 0.04;
+
+      outPositions.push(
+        rxPrev + ox, ryPrev + oy, rzPrev + oz,
+        rxCurr + ox, ryCurr + oy, rzCurr + oz
+      );
+      outPositions.push(
+        rxPrev + ox + leadThick, ryPrev + oy, rzPrev + oz + leadThick,
+        rxCurr + ox + leadThick, ryCurr + oy, rzCurr + oz + leadThick
+      );
+
+      outColors.push(strandCol.r, strandCol.g, strandCol.b, strandCol.r, strandCol.g, strandCol.b);
+      outColors.push(strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9, strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9);
+
+      rxPrev = rxCurr;
+      ryPrev = ryCurr;
+      rzPrev = rzCurr;
+    }
+
+    let px = rxPrev;
+    let py = ryPrev;
+    let pz = rzPrev;
+
+    for (let step = 1; step <= trunkSteps; step++) {
+      const prog = step / trunkSteps;
+      const cy = prog * height * 0.72;
+
+      let radiusFactor;
+      if (prog < 0.38) {
+        const u = prog / 0.38;
+        radiusFactor = THREE.MathUtils.lerp(2.6, 0.65, Math.pow(u, 0.65));
+      } else {
+        const u = (prog - 0.38) / 0.62;
+        radiusFactor = THREE.MathUtils.lerp(0.65, 1.65, Math.pow(u, 1.35));
+      }
+
+      const r = trunkRadius * radiusFactor;
+      const twist = prog * 0.45;
+      const swayX = Math.sin(prog * Math.PI) * 0.3;
+      const cx = Math.cos(angle + twist) * r + swayX;
+      const cz = Math.sin(angle + twist) * r;
+
+      outPositions.push(
+        px + ox, py + oy, pz + oz,
+        cx + ox, cy + oy, cz + oz
+      );
+      outPositions.push(
+        px + ox + leadThick, py + oy, pz + oz + leadThick,
+        cx + ox + leadThick, cy + oy, cz + oz + leadThick
+      );
+
+      outColors.push(strandCol.r, strandCol.g, strandCol.b, strandCol.r, strandCol.g, strandCol.b);
+      outColors.push(strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9, strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9);
+
+      px = cx;
+      py = cy;
+      pz = cz;
+    }
+
+    if (s % 2 === 0) {
+      const bAng = angle + (Math.random() - 0.5) * 0.4;
+      const bSpread = crownRadius * (0.55 + Math.random() * 0.35);
+      const bHeight = height * (0.75 + Math.random() * 0.16);
+      const bx = Math.cos(bAng) * bSpread;
+      const by = bHeight;
+      const bz = Math.sin(bAng) * bSpread;
+
+      outPositions.push(
+        px + ox, py + oy, pz + oz,
+        bx + ox, by + oy, bz + oz
+      );
+      outPositions.push(
+        px + ox + leadThick, py + oy, pz + oz + leadThick,
+        bx + ox + leadThick, by + oy, bz + oz + leadThick
+      );
+
+      outColors.push(strandCol.r, strandCol.g, strandCol.b, strandCol.r, strandCol.g, strandCol.b);
+      outColors.push(strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9, strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9);
+
+      branchEndpoints.push(new THREE.Vector3(bx, by, bz));
+    }
+  }
+
+  // 2. COPA (CÚMULOS DE TRAZOS LOCOS)
+  const crownCenter = new THREE.Vector3(0, height * 0.84, 0);
+  const clusters = [];
+  clusters.push({
+    center: new THREE.Vector3(0, height * 0.88, 0),
+    radius: crownRadius * 0.65,
+  });
+
+  const numOuterClusters = Math.min(6, branchEndpoints.length);
+  for (let c = 0; c < numOuterClusters; c++) {
+    const bp = branchEndpoints[c];
+    clusters.push({
+      center: new THREE.Vector3(
+        bp.x * 0.95,
+        bp.y + crownRadius * 0.22,
+        bp.z * 0.95
+      ),
+      radius: crownRadius * (0.42 + Math.random() * 0.18),
+    });
+  }
+
+  const numScribbles = 390;
+
+  for (let s = 0; s < numScribbles; s++) {
+    let loopCenter;
+    if (Math.random() < 0.75 && clusters.length > 0) {
+      const targetCluster = clusters[Math.floor(Math.random() * clusters.length)];
+      const phi = Math.random() * Math.PI * 2;
+      const costheta = Math.random() * 2 - 1;
+      const theta = Math.acos(costheta);
+      const r = Math.cbrt(Math.random()) * targetCluster.radius;
+
+      loopCenter = new THREE.Vector3(
+        targetCluster.center.x + r * Math.sin(theta) * Math.cos(phi),
+        targetCluster.center.y + r * Math.cos(theta) * 0.8,
+        targetCluster.center.z + r * Math.sin(theta) * Math.sin(phi)
+      );
+    } else {
+      const phi = Math.random() * Math.PI * 2;
+      const costheta = Math.random() * 2 - 1;
+      const theta = Math.acos(costheta);
+      const r = Math.cbrt(Math.random()) * crownRadius;
+
+      loopCenter = new THREE.Vector3(
+        crownCenter.x + r * Math.sin(theta) * Math.cos(phi) * 1.25,
+        crownCenter.y + r * Math.cos(theta) * 0.82,
+        crownCenter.z + r * Math.sin(theta) * Math.sin(phi) * 1.25
+      );
+    }
+
+    let strokePal = pal;
+    if (type === 'dual') {
+      if (loopCenter.x > 0.25) strokePal = palRed;
+      else if (loopCenter.x < -0.25) strokePal = palBlue;
+      else strokePal = Math.random() > 0.5 ? palRed : palBlue;
+    }
+
+    let layer = 'mid';
+    const relY = loopCenter.y - crownCenter.y;
+    if (relY < -crownRadius * 0.2) {
+      layer = 'shadow';
+    } else if (relY > crownRadius * 0.15 || Math.random() < 0.28) {
+      layer = 'highlight';
+    }
+
+    const strokeCol = getCanopyColor(strokePal, !isRestored, layer);
+
+    const isZigzag = (s % 3 === 0);
+    const coilPoints = 8 + Math.floor(Math.random() * 8);
+    const coilRadius = 0.5 + Math.random() * 1.15;
+
+    let ppx = loopCenter.x + jitter(0, 0.08);
+    let ppy = loopCenter.y + jitter(0, 0.08);
+    let ppz = loopCenter.z + jitter(0, 0.08);
+
+    for (let p = 0; p < coilPoints; p++) {
+      let cpx, cpy, cpz;
+
+      if (isZigzag) {
+        const zAng = p * 1.8;
+        const widthMod = 1.0 + ((p % 2) * 0.5 - 0.25);
+        cpx = loopCenter.x + Math.cos(zAng) * coilRadius * widthMod + jitter(0, 0.06);
+        cpy = loopCenter.y + Math.sin(p * 2.2) * coilRadius * 0.6 + jitter(0, 0.06);
+        cpz = loopCenter.z + Math.sin(zAng) * coilRadius * widthMod + jitter(0, 0.06);
+      } else {
+        const cAng = (p / coilPoints) * Math.PI * 4;
+        cpx = loopCenter.x + Math.cos(cAng) * coilRadius + jitter(0, 0.06);
+        cpy = loopCenter.y + (Math.sin(cAng * 1.5) * coilRadius * 0.6) + jitter(0, 0.06);
+        cpz = loopCenter.z + Math.sin(cAng) * coilRadius + jitter(0, 0.06);
+      }
+
+      outPositions.push(
+        ppx + ox, ppy + oy, ppz + oz,
+        cpx + ox, cpy + oy, cpz + oz
+      );
+      outPositions.push(
+        ppx + ox + leadThick, ppy + oy + leadThick * 0.5, ppz + oz + leadThick,
+        cpx + ox + leadThick, cpy + oy + leadThick * 0.5, cpz + oz + leadThick
+      );
+
+      const colVar = isRestored ? strokeCol.clone().offsetHSL(0, 0, (Math.random() - 0.5) * 0.06) : strokeCol;
+      outColors.push(colVar.r, colVar.g, colVar.b, colVar.r, colVar.g, colVar.b);
+      outColors.push(colVar.r * 0.92, colVar.g * 0.92, colVar.b * 0.92, colVar.r * 0.92, colVar.g * 0.92, colVar.b * 0.92);
+
+      ppx = cpx;
+      ppy = cpy;
+      ppz = cpz;
+    }
+  }
+}
+
+/**
+ * Fusiona un conjunto de árboles en una sola malla optimizada (1 solo draw call por cuadrante/cúmulo).
+ */
+export function createMergedTreeCluster(configs) {
+  const positions = [];
+  const colors = [];
+
+  for (let i = 0; i < configs.length; i++) {
+    const cfg = configs[i];
+    generateTreeSegments(cfg, positions, colors, cfg.position);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeBoundingSphere();
+
+  const material = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.92,
+  });
+
+  const mesh = new THREE.LineSegments(geometry, material);
+  mesh.frustumCulled = true;
+  return mesh;
+}
+
+/**
  * 5. Sketched Flying Birds
  * Animated pencil strokes gliding smoothly across the sky
  */

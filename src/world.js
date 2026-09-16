@@ -6,6 +6,7 @@ import {
   createPencilTerrain,
   createCelestialMandala,
   createPencilTree,
+  createMergedTreeCluster,
   createFlyingBirds,
   createNightSky,
   createShootingStarAndComet
@@ -113,6 +114,7 @@ export class WorldManager {
     ];
     purpleCluster.forEach(pt => {
       allTreeConfigs.push({
+        cluster: 'purple',
         type: 'scribble',
         palette: pt.pal,
         x: pt.x,
@@ -144,6 +146,7 @@ export class WorldManager {
     ];
     redCluster.forEach(rt => {
       allTreeConfigs.push({
+        cluster: 'red',
         type: 'scribble',
         palette: rt.pal,
         x: rt.x,
@@ -173,6 +176,7 @@ export class WorldManager {
     ];
     blueCluster.forEach(bt => {
       allTreeConfigs.push({
+        cluster: 'blue',
         type: 'scribble',
         palette: bt.pal,
         x: bt.x,
@@ -202,6 +206,7 @@ export class WorldManager {
     ];
     yellowCluster.forEach(yt => {
       allTreeConfigs.push({
+        cluster: 'yellow',
         type: 'scribble',
         palette: yt.pal,
         x: yt.x,
@@ -218,32 +223,32 @@ export class WorldManager {
     // Conduce directamente hacia el Sol en Z = -200
     const avenueTrees = [
       // Entrada icónica (vista inicial del jugador en Z = 12)
-      { type: 'scribble', palette: 'blue', x: -14, z: -18, height: 11.0, trunkRadius: 0.95, crownRadius: 6.2, isRestored: true },
-      { type: 'dual', palette: 'dual', x: 2, z: -22, height: 10.5, trunkRadius: 0.95, crownRadius: 5.8, isRestored: true },
-      { type: 'scribble', palette: 'whiteCloud', x: 15, z: -20, height: 10.0, trunkRadius: 0.85, crownRadius: 5.4, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'blue', x: -14, z: -18, height: 11.0, trunkRadius: 0.95, crownRadius: 6.2, isRestored: true },
+      { cluster: 'avenue', type: 'dual', palette: 'dual', x: 2, z: -22, height: 10.5, trunkRadius: 0.95, crownRadius: 5.8, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'whiteCloud', x: 15, z: -20, height: 10.0, trunkRadius: 0.85, crownRadius: 5.4, isRestored: true },
 
       // Pasarela hacia el horizonte
-      { type: 'scribble', palette: 'purple', x: -15, z: -40, height: 9.6, trunkRadius: 0.8, crownRadius: 5.0, isRestored: true },
-      { type: 'scribble', palette: 'red', x: 16, z: -42, height: 9.6, trunkRadius: 0.8, crownRadius: 5.0, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'purple', x: -15, z: -40, height: 9.6, trunkRadius: 0.8, crownRadius: 5.0, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'red', x: 16, z: -42, height: 9.6, trunkRadius: 0.8, crownRadius: 5.0, isRestored: true },
 
-      { type: 'scribble', palette: 'purple', x: -16, z: -64, height: 9.2, trunkRadius: 0.8, crownRadius: 4.8, isRestored: true },
-      { type: 'scribble', palette: 'red', x: 15, z: -65, height: 9.2, trunkRadius: 0.8, crownRadius: 4.8, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'purple', x: -16, z: -64, height: 9.2, trunkRadius: 0.8, crownRadius: 4.8, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'red', x: 15, z: -65, height: 9.2, trunkRadius: 0.8, crownRadius: 4.8, isRestored: true },
 
-      { type: 'scribble', palette: 'purple', x: -14, z: -88, height: 9.5, trunkRadius: 0.82, crownRadius: 4.9, isRestored: true },
-      { type: 'scribble', palette: 'red', x: 16, z: -90, height: 9.5, trunkRadius: 0.82, crownRadius: 4.9, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'purple', x: -14, z: -88, height: 9.5, trunkRadius: 0.82, crownRadius: 4.9, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'red', x: 16, z: -90, height: 9.5, trunkRadius: 0.82, crownRadius: 4.9, isRestored: true },
 
-      { type: 'scribble', palette: 'blue', x: -15, z: -114, height: 9.8, trunkRadius: 0.85, crownRadius: 5.0, isRestored: true },
-      { type: 'scribble', palette: 'yellow', x: 15, z: -115, height: 9.8, trunkRadius: 0.85, crownRadius: 5.0, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'blue', x: -15, z: -114, height: 9.8, trunkRadius: 0.85, crownRadius: 5.0, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'yellow', x: 15, z: -115, height: 9.8, trunkRadius: 0.85, crownRadius: 5.0, isRestored: true },
 
-      { type: 'scribble', palette: 'blue', x: -14, z: -140, height: 10.2, trunkRadius: 0.88, crownRadius: 5.2, isRestored: true },
-      { type: 'scribble', palette: 'yellow', x: 15, z: -142, height: 10.2, trunkRadius: 0.88, crownRadius: 5.2, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'blue', x: -14, z: -140, height: 10.2, trunkRadius: 0.88, crownRadius: 5.2, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'yellow', x: 15, z: -142, height: 10.2, trunkRadius: 0.88, crownRadius: 5.2, isRestored: true },
 
-      { type: 'scribble', palette: 'whiteCloud', x: -13, z: -168, height: 10.5, trunkRadius: 0.9, crownRadius: 5.4, isRestored: true },
-      { type: 'scribble', palette: 'yellow', x: 14, z: -170, height: 10.5, trunkRadius: 0.9, crownRadius: 5.4, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'whiteCloud', x: -13, z: -168, height: 10.5, trunkRadius: 0.9, crownRadius: 5.4, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'yellow', x: 14, z: -170, height: 10.5, trunkRadius: 0.9, crownRadius: 5.4, isRestored: true },
 
       // Árboles guardianes al pie del Sol (Z = -192)
-      { type: 'scribble', palette: 'whiteCloud', x: -12, z: -192, height: 11.5, trunkRadius: 1.0, crownRadius: 5.8, isRestored: true },
-      { type: 'scribble', palette: 'yellow', x: 12, z: -192, height: 11.5, trunkRadius: 1.0, crownRadius: 5.8, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'whiteCloud', x: -12, z: -192, height: 11.5, trunkRadius: 1.0, crownRadius: 5.8, isRestored: true },
+      { cluster: 'avenue', type: 'scribble', palette: 'yellow', x: 12, z: -192, height: 11.5, trunkRadius: 1.0, crownRadius: 5.8, isRestored: true },
     ];
     avenueTrees.forEach(at => allTreeConfigs.push(at));
 
@@ -252,24 +257,34 @@ export class WorldManager {
       if (!c.isRestored) this.stats.totalDormantTrees++;
     });
 
-    // Construir instancias de árboles con interconexión de raíces
+    // 1. Preparar datos y raíces interconectadas para todos los árboles
     allTreeConfigs.forEach(config => {
       const groundY = getTerrainHeight(config.x, config.z);
+      config.position = new THREE.Vector3(config.x, groundY, config.z);
 
       // Encontrar vecinos cercanos (distancia < 36 unidades) para orientar raíces largas que se crucen
-      const neighborPositions = allTreeConfigs
+      config.neighborPositions = allTreeConfigs
         .filter(o => o !== config && Math.hypot(o.x - config.x, o.z - config.z) < 36)
         .slice(0, 4)
         .map(o => new THREE.Vector3(o.x, getTerrainHeight(o.x, o.z), o.z));
+    });
 
-      const treeObj = createPencilTree({
-        ...config,
-        neighborPositions,
-        position: new THREE.Vector3(config.x, groundY, config.z),
-      });
-
+    // 2. Árboles latentes individuales (para interactuar y florecer dinámicamente)
+    const dormantConfigs = allTreeConfigs.filter(c => !c.isRestored);
+    dormantConfigs.forEach(config => {
+      const treeObj = createPencilTree(config);
       this.scene.add(treeObj.group);
       this.trees.push(treeObj);
+    });
+
+    // 3. Árboles restaurados agrupados por cuadrantes/cúmulos (reducción de 130 a ~10 draw calls)
+    const clusterNames = ['purple', 'red', 'blue', 'yellow', 'avenue'];
+    clusterNames.forEach(clusterName => {
+      const clusterTrees = allTreeConfigs.filter(c => c.isRestored && c.cluster === clusterName);
+      if (clusterTrees.length > 0) {
+        const mergedMesh = createMergedTreeCluster(clusterTrees);
+        this.scene.add(mergedMesh);
+      }
     });
   }
 
