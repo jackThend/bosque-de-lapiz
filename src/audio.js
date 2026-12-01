@@ -278,6 +278,85 @@ export class AudioEngine {
     noise.stop(now + duration);
   }
 
+  /**
+   * Sound effect: Ethereal celestial swell when the giant comet passes overhead
+   */
+  playCometPass() {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const freqs = [110.0, 220.0, 440.0, 880.0, 1320.0];
+    freqs.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.95, now + 5.5);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(300 + idx * 400, now);
+      filter.frequency.exponentialRampToValueAtTime(900 + idx * 200, now + 3.0);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.045 / freqs.length, now + 2.2);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 6.2);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+
+      osc.start(now);
+      osc.stop(now + 6.5);
+    });
+  }
+
+  /**
+   * Sound effect: Dreamy pentatonic chime when the star shower begins
+   */
+  playCosmicWhisper() {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const notes = [659.25, 783.99, 1046.50, 1318.51, 1567.98];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.12);
+      gain.gain.setValueAtTime(0.035, now + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 1.4);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now + i * 0.12);
+      osc.stop(now + i * 0.12 + 1.5);
+    });
+  }
+
+  /**
+   * Sound effect: Subtle crystalline ping when a star makes its first bounce on the ground
+   */
+  playStarPing() {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    
+    const pings = [880.0, 1046.50, 1174.66, 1318.51, 1567.98];
+    const freq = pings[Math.floor(Math.random() * pings.length)];
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    
+    gain.gain.setValueAtTime(0.022, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.start(now);
+    osc.stop(now + 0.38);
+  }
+
   toggleAudio() {
     this.isMuted = !this.isMuted;
     if (this.masterGain) {

@@ -9,7 +9,8 @@ import {
   createMergedTreeCluster,
   createFlyingBirds,
   createNightSky,
-  createShootingStarAndComet
+  createShootingStarAndComet,
+  createGroundFogSystem
 } from './pencilGeometry.js';
 
 /**
@@ -26,6 +27,8 @@ export class WorldManager {
     this.celestialMandala = null;
     this.nightSky = null;
     this.shootingSky = null;
+    this.groundFog = null;
+    this.lastFogActive = false;
     this.terrain = null;
 
     this.stats = {
@@ -54,6 +57,7 @@ export class WorldManager {
     this.fogDay = new THREE.Color(PALETTES.day.skyFog);
     this.currentBgColor = new THREE.Color();
     this.currentFogColor = new THREE.Color();
+    this.whiteFogColor = new THREE.Color(0xffffff);
 
     this.initWorld();
   }
@@ -72,14 +76,36 @@ export class WorldManager {
     this.scene.add(this.nightSky.group);
 
     // 4. Sketched Shooting Stars & Ceremonial Comet
-    this.shootingSky = createShootingStarAndComet();
+    this.shootingSky = createShootingStarAndComet({
+      onAnticipation: () => {
+        if (this.onToast) this.onToast('✨ Una calma cósmica desciende sobre el mirador...');
+      },
+      onStart: () => {
+        if (this.audio) this.audio.playCosmicWhisper?.();
+        if (this.onToast) this.onToast('🌠 Lluvia de estrellas descendiendo sobre el mirador');
+      },
+      onEnd: () => {
+        if (this.onToast) this.onToast('✨ El cielo descansa; las ascuas reposan en la roca');
+      },
+      onComet: () => {
+        if (this.audio) this.audio.playCometPass?.();
+        if (this.onToast) this.onToast('☄️ Un gran cometa ceremonial surca la alta bóveda celeste');
+      },
+      onStarLand: () => {
+        if (this.audio) this.audio.playStarPing?.();
+      }
+    });
     this.scene.add(this.shootingSky.group);
 
     // 5. Flying Birds
     this.birds = createFlyingBirds(10);
     this.scene.add(this.birds.group);
 
-    // 6. Populate the Forest
+    // 6. Sistema de Niebla Baja a Lápiz
+    this.groundFog = createGroundFogSystem();
+    this.scene.add(this.groundFog.group);
+
+    // 7. Populate the Forest
     this.populateTrees();
   }
 
@@ -325,11 +351,39 @@ export class WorldManager {
 
     this.isDayMode = this.nightFactor < 0.5;
 
+    // 2. Update Atmospheric Fog Event (Niebla blanca difuminada real que envuelve los árboles)
+    let fogIntensity = 0;
+    if (this.groundFog) {
+      this.groundFog.update(delta, time, this.nightFactor, playerPos);
+      fogIntensity = this.groundFog.fogIntensity || 0;
+      if (this.groundFog.isFogActive && !this.lastFogActive) {
+        this.lastFogActive = true;
+        if (this.onToast) {
+          this.onToast('🌫️ Una densa niebla blanca envuelve el bosque');
+        }
+      } else if (!this.groundFog.isFogActive && this.lastFogActive) {
+        this.lastFogActive = false;
+        if (this.onToast) {
+          this.onToast('🌤️ La niebla blanca se disipa y los árboles vuelven a emerger');
+        }
+      }
+    }
+
     // Smoothly interpolate background and fog colors (zero-allocation)
     this.currentBgColor.copy(this.colDay).lerp(this.colNight, this.nightFactor);
-    this.scene.background.copy(this.currentBgColor);
-
     this.currentFogColor.copy(this.fogDay).lerp(this.fogNight, this.nightFactor);
+    const baseFogDensity = this.nightFactor * 0.015;
+
+    if (fogIntensity > 0) {
+      // Difuminado blanco envolvente (scene.fog real que oculta los árboles a lo lejos)
+      this.currentBgColor.lerp(this.whiteFogColor, fogIntensity * 0.98);
+      this.currentFogColor.lerp(this.whiteFogColor, fogIntensity * 0.98);
+      this.scene.fog.density = THREE.MathUtils.lerp(baseFogDensity, 0.052, fogIntensity);
+    } else {
+      this.scene.fog.density = baseFogDensity;
+    }
+
+    this.scene.background.copy(this.currentBgColor);
     this.scene.fog.color.copy(this.currentFogColor);
 
     // Sync body theme class on threshold crossing
@@ -350,28 +404,26 @@ export class WorldManager {
       }
     }
 
-    // 2. Animate Celestial Mandala
-    if (this.celestialMandala) {
-      if (this.nightFactor > 0.05) {
-        this.celestialMandala.rotation.z += 0.03 * delta * this.nightFactor;
-      }
+    // 3. Animate Celestial Mandala (Sol amarillo radiante de día, Luna plateada de noche)
+    if (this.celestialMandala && this.celestialMandala.update) {
+      this.celestialMandala.update(delta, this.nightFactor);
     }
 
-    // 3. Update Night Sky Stars
+    // 4. Update Night Sky Stars
     if (this.nightSky) {
       this.nightSky.update(time, this.nightFactor);
     }
 
-    // 4. Update Celestial Events: Lluvia de estrellas en el claro y Cometa cerca del sol
+    // 5. Update Celestial Events: Lluvia de estrellas en el claro y Cometa cerca del sol
     const distToClearing = Math.hypot(playerPos.x - CLEARING_LOCATION.x, playerPos.z - CLEARING_LOCATION.z);
-    const isPlayerInClearing = distToClearing < CLEARING_LOCATION.radius;
+    const isPlayerInClearing = distToClearing < (CLEARING_LOCATION.radius * 1.6);
     const isPlayerNearSun = (playerPos.z < -155);
 
     if (this.shootingSky) {
-      this.shootingSky.update(delta, time, this.nightFactor, isPlayerInClearing, isPlayerNearSun);
+      this.shootingSky.update(delta, time, this.nightFactor, isPlayerInClearing, isPlayerNearSun, playerPos);
     }
 
-    // 5. Animate flying birds
+    // 6. Animate flying birds
     if (this.birds) {
       this.birds.update(time);
     }
@@ -439,6 +491,21 @@ export class WorldManager {
       if (this.onToast) {
         this.onToast(`Entrando a: ${biome}`);
       }
+    }
+  }
+
+  /**
+   * Alterna instantáneamente entre el ciclo diurno y nocturno para pruebas y exploración
+   */
+  toggleDayNight() {
+    if (this.nightFactor > 0.45) {
+      // Pasa a Modo Día
+      this.cycleTime = 340.0;
+      if (this.onToast) this.onToast('☀️ Modo Día: Lienzo blanco y trazos de sol dorado');
+    } else {
+      // Pasa a Modo Noche
+      this.cycleTime = 40.0;
+      if (this.onToast) this.onToast('🌙 Modo Noche: Papel negro y luna de plata');
     }
   }
 }

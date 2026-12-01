@@ -337,6 +337,16 @@ body.day-mode .icon-btn:hover {
   color: #ecf8ff;
 }
 
+.day-mode .toast-notification {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.10);
+}
+
+.day-mode .toast-text {
+  color: #1e293b;
+}
+
 /* ==========================================================================
    Bottom Progress Track
    ========================================================================== */

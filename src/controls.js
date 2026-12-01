@@ -118,6 +118,9 @@ export class FirstPersonController {
       case 'KeyE':
         if (this.onInteract) this.onInteract();
         break;
+      case 'KeyN':
+        if (this.onToggleDayNight) this.onToggleDayNight();
+        break;
     }
   }
 

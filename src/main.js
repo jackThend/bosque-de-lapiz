@@ -12,7 +12,8 @@ class ColoredPencilForestApp {
     this.scene = null;
     this.camera = null;
     this.renderer = null;
-    this.clock = new THREE.Clock();
+    this.lastTime = performance.now() * 0.001;
+    this.startTime = this.lastTime;
 
     // Game Systems
     this.audio = new AudioEngine();
@@ -74,6 +75,9 @@ class ColoredPencilForestApp {
 
     // 5. Initialize Controllers and World
     this.controls = new FirstPersonController(this.camera, this.renderer.domElement);
+    this.controls.onToggleDayNight = () => {
+      this.world.toggleDayNight();
+    };
     this.world = new WorldManager(this.scene, this.audio);
 
     // 6. Connect World events to UI
@@ -146,10 +150,11 @@ class ColoredPencilForestApp {
 
   showToast(text) {
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (!this.ui.toastText || !this.ui.toast) return;
     this.ui.toastText.textContent = text;
     this.ui.toast.classList.add('show');
     this.toastTimer = setTimeout(() => {
-      this.ui.toast.classList.remove('show');
+      if (this.ui.toast) this.ui.toast.classList.remove('show');
     }, 3200);
   }
 
@@ -163,8 +168,10 @@ class ColoredPencilForestApp {
   animate() {
     requestAnimationFrame(() => this.animate());
 
-    const delta = Math.min(this.clock.getDelta(), 0.1);
-    const elapsedTime = this.clock.getElapsedTime();
+    const now = performance.now() * 0.001;
+    const delta = Math.min(Math.max(now - this.lastTime, 0.0001), 0.1);
+    this.lastTime = now;
+    const elapsedTime = now - this.startTime;
 
     // 1. Update exploration controller
     this.controls.update(delta);

@@ -20,14 +20,14 @@ export const PALETTES = {
     celestialCore: 0xffffff,
   },
   day: {
-    background: 0xfbf8f2, // Warm sketchbook paper as seen in Image 1
-    skyFog: 0xf4f0e6,
+    background: 0xffffff, // Lienzo blanco cerrado puro
+    skyFog: 0xffffff,
     terrainPrimary: 0x334155,
     terrainSecondary: 0x64748b,
     terrainGrass: 0x0284c7,
     moteCore: 0xd97706,
-    celestialRing: 0x475569,
-    celestialCore: 0x1e293b,
+    celestialRing: 0xf59e0b, // Sol de lápiz amarillo cálido
+    celestialCore: 0xfacc15, // Núcleo amarillo radiante
   }
 };
 
@@ -90,55 +90,66 @@ export function createPencilTerrain(size = 280, segments = 80) {
 
   const half = size / 2;
 
-  // 1. Líneas longitudinales limpias y espaciadas (48 líneas en lugar de cientos)
-  const numLongitudinalLines = 48;
-  const zSteps = 85;
+  // 1. Líneas longitudinales orgánicas y desordenadas de forma natural (trazo único y nítido)
+  const numLongitudinalLines = 96;
+  const zSteps = 80;
   const zStart = 85;
   const zEnd = -230;
   const zLength = zEnd - zStart;
-  const leadThickness = 0.035; // Grosor de trazo doble de lápiz blando
 
   for (let i = 0; i < numLongitudinalLines; i++) {
     const normX = (i / (numLongitudinalLines - 1)) * 2 - 1; // -1 to +1
-    const baseX = normX * half;
 
-    // Frecuencia y ondulación suave del terreno
-    const meanderFreq = 0.035 + (i % 5) * 0.005;
-    const meanderAmp = 1.8 + (i % 3) * 0.8;
+    // Desorden natural: espaciado orgánico irregular para romper la cuadrícula
+    const jitterX = (Math.sin(i * 3.7) * 2.4 + Math.cos(i * 6.1) * 1.6);
+    const baseX = normX * half + jitterX;
 
-    let px = baseX + Math.sin(zStart * meanderFreq) * meanderAmp;
-    let pz = zStart;
+    // Frecuencia y ondulación suave del terreno con variación de trazo a mano
+    const meanderFreq = 0.032 + (i % 7) * 0.004;
+    const meanderAmp = 1.4 + (i % 5) * 0.7;
+
+    // Variación orgánica de inicio y fin de trazo (líneas de boceto que no empiezan todas iguales)
+    const startOffset = (Math.sin(i * 2.3) * 0.5 + 0.5) * 22;
+    const endOffset = (Math.cos(i * 1.9) * 0.5 + 0.5) * 28;
+    const lineZStart = zStart - startOffset;
+    const lineZEnd = zEnd + endOffset;
+    const lineLength = lineZEnd - lineZStart;
+
+    let px = baseX + Math.sin(lineZStart * meanderFreq) * meanderAmp;
+    let pz = lineZStart;
     let py = getTerrainHeight(px, pz);
 
     for (let s = 1; s <= zSteps; s++) {
       const prog = s / zSteps;
-      const cz = zStart + prog * zLength;
+      const cz = lineZStart + prog * lineLength;
 
-      // Quiebre angular sutil según la elevación (facetado de boceto como en Imagen 1)
+      // Pausas orgánicas del trazo de lápiz (saltos leves de boceto a mano alzada)
+      if (Math.sin(s * 0.5 + i * 2.1) > 0.88) {
+        px = baseX + Math.sin(cz * meanderFreq) * meanderAmp;
+        py = getTerrainHeight(px, cz);
+        pz = cz;
+        continue;
+      }
+
+      // Quiebre angular sutil según la elevación (facetado de boceto natural)
       const rawY = getTerrainHeight(baseX + Math.sin(cz * meanderFreq) * meanderAmp, cz);
-      const angleKink = Math.sin(Math.floor(rawY * 3.5)) * 0.45;
+      const angleKink = Math.sin(Math.floor(rawY * 3.5) + i * 0.3) * 0.4;
 
       const cx = baseX + Math.sin(cz * meanderFreq) * meanderAmp + angleKink;
       const cy = rawY;
 
-      // Trazo principal
+      // Trazo único, limpio y nítido (sin duplicado artificial)
       positions.push(px, py, pz, cx, cy, cz);
-      // Trazo gemelo paralelo para grosor de mina 4B
-      positions.push(
-        px + leadThickness, py, pz + leadThickness * 0.5,
-        cx + leadThickness, cy, cz + leadThickness * 0.5
-      );
 
       // Color con gradiente hacia el Sol al fondo
       let col = colNightPrimary;
       if (cz < -165) {
         col = Math.random() > 0.3 ? colSunGlow : colHighlight;
-      } else if (Math.random() > 0.8) {
+      } else if (Math.random() > 0.82) {
         col = colHighlight;
       }
 
       colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
-      colors.push(col.r * 0.9, col.g * 0.9, col.b * 0.9, col.r * 0.9, col.g * 0.9, col.b * 0.9);
 
       px = cx;
       py = cy;
@@ -146,29 +157,42 @@ export function createPencilTerrain(size = 280, segments = 80) {
     }
   }
 
-  // 2. Líneas transversales espaciadas
-  const numTransverse = 22;
+  // 2. Líneas transversales orgánicas (espaciado y longitud irregular)
+  const numTransverse = 46;
   for (let t = 0; t < numTransverse; t++) {
-    const tz = zStart + (t / numTransverse) * zLength;
-    const xSteps = 60;
-    let px = -half;
+    // Espaciado dinámico irregular a lo largo de Z
+    const tProg = t / numTransverse;
+    const tz = zStart + (tProg + (Math.sin(t * 2.8) * 0.02)) * zLength;
+    const xSteps = 65;
+
+    // Extremos con variación para que los contornos no corten en un bloque cuadrado perfecto
+    const startXOffset = (Math.sin(t * 3.1) * 0.5 + 0.5) * 18;
+    const endXOffset = (Math.cos(t * 2.7) * 0.5 + 0.5) * 18;
+    const lineXStart = -half + startXOffset;
+    const lineXEnd = half - endXOffset;
+    const lineWidth = lineXEnd - lineXStart;
+
+    let px = lineXStart;
     let pz = tz;
     let py = getTerrainHeight(px, pz);
 
     for (let s = 1; s <= xSteps; s++) {
-      const cx = -half + (s / xSteps) * size;
-      const cz = tz;
+      const cx = lineXStart + (s / xSteps) * lineWidth;
+      const cz = tz + Math.sin(cx * 0.05 + t * 0.8) * 1.5;
       const cy = getTerrainHeight(cx, cz);
 
+      // Interrupciones de trazo ocasionales para aspecto espontáneo
+      if (Math.sin(s * 0.6 + t * 2.4) > 0.86) {
+        px = cx;
+        py = cy;
+        pz = cz;
+        continue;
+      }
+
       positions.push(px, py, pz, cx, cy, cz);
-      positions.push(
-        px, py, pz + leadThickness,
-        cx, cy, cz + leadThickness
-      );
 
       const col = colDayPrimary;
       colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
-      colors.push(col.r * 0.9, col.g * 0.9, col.b * 0.9, col.r * 0.9, col.g * 0.9, col.b * 0.9);
 
       px = cx;
       py = cy;
@@ -176,8 +200,40 @@ export function createPencilTerrain(size = 280, segments = 80) {
     }
   }
 
-  // 3. Anillos topográficos espaciados
-  for (let r = 12; r < half * 0.85; r += 18) {
+  // 3. Tramas diagonales sueltas y asimétricas (cross-hatching a mano alzada)
+  const numDiagonalHatches = 34;
+  for (let d = 0; d < numDiagonalHatches; d++) {
+    const diagProg = (d / (numDiagonalHatches - 1)) * 2 - 1; // -1 to 1
+    const angleTilt = ((d % 2 === 0) ? 1 : -0.7) * (70 + (d % 4) * 20);
+    const startX = diagProg * half * 1.1 + (Math.sin(d * 4.1) * 15);
+    const endX = startX + angleTilt;
+    const startZ = zStart - (d % 3) * 14;
+    const endZ = zEnd + (d % 5) * 16;
+    const dSteps = 38;
+
+    let px = startX;
+    let pz = startZ;
+    let py = getTerrainHeight(px, pz);
+
+    for (let s = 1; s <= dSteps; s++) {
+      const prog = s / dSteps;
+      const cx = startX + (endX - startX) * prog;
+      const cz = startZ + (endZ - startZ) * prog;
+      const cy = getTerrainHeight(cx, cz);
+
+      if (Math.abs(cx) <= half * 0.95 && cz <= zStart && cz >= zEnd && Math.abs(px) <= half * 0.95) {
+        positions.push(px, py, pz, cx, cy, cz);
+        colors.push(colNightPrimary.r * 0.68, colNightPrimary.g * 0.68, colNightPrimary.b * 0.68,
+                    colNightPrimary.r * 0.68, colNightPrimary.g * 0.68, colNightPrimary.b * 0.68);
+      }
+      px = cx;
+      py = cy;
+      pz = cz;
+    }
+  }
+
+  // 4. Anillos topográficos densos
+  for (let r = 10; r < half * 0.85; r += 12) {
     const ringSteps = Math.floor(r * 2.2);
     let firstX = 0, firstY = 0, firstZ = 0;
     let px = 0, py = 0, pz = 0;
@@ -274,9 +330,17 @@ export function createCelestialMandala() {
   const positions = [];
   const colors = [];
 
-  const baseCol = new THREE.Color(0xa5c8ec);
-  const glowCol = new THREE.Color(0xffffff);
-  const ringCol = new THREE.Color(0x78a0cc);
+  const baseColNight = new THREE.Color(0xa5c8ec);
+  const glowColNight = new THREE.Color(0xffffff);
+  const ringColNight = new THREE.Color(0x78a0cc);
+
+  // Líneas del sol de día amarillas de lápiz puro
+  const baseColDay = new THREE.Color(0xf59e0b); // Ámbar dorado cálido
+  const glowColDay = new THREE.Color(0xfacc15); // Amarillo canario brillante
+  const ringColDay = new THREE.Color(0xd97706); // Ocre solar
+
+  const nightColors = [];
+  const dayColors = [];
 
   // Concentric etched rings
   const radii = [4, 6.5, 9, 11.5, 14, 16.5, 19, 22, 25, 28, 32];
@@ -295,8 +359,10 @@ export function createCelestialMandala() {
         Math.cos(a2) * r2, Math.sin(a2) * r2, jitter(0, 0.1)
       );
 
-      const col = rIdx % 3 === 0 ? glowCol : (rIdx % 2 === 0 ? baseCol : ringCol);
-      colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
+      const colN = rIdx % 3 === 0 ? glowColNight : (rIdx % 2 === 0 ? baseColNight : ringColNight);
+      const colD = rIdx % 3 === 0 ? glowColDay : (rIdx % 2 === 0 ? baseColDay : ringColDay);
+      nightColors.push(colN.r, colN.g, colN.b, colN.r, colN.g, colN.b);
+      dayColors.push(colD.r, colD.g, colD.b, colD.r, colD.g, colD.b);
     }
 
     // Radial tick-marks (astronomical dial / sundial hatches)
@@ -312,7 +378,8 @@ export function createCelestialMandala() {
           Math.cos(ang) * outerR, Math.sin(ang) * outerR, 0
         );
 
-        colors.push(baseCol.r, baseCol.g, baseCol.b, baseCol.r, baseCol.g, baseCol.b);
+        nightColors.push(baseColNight.r, baseColNight.g, baseColNight.b, baseColNight.r, baseColNight.g, baseColNight.b);
+        dayColors.push(baseColDay.r, baseColDay.g, baseColDay.b, baseColDay.r, baseColDay.g, baseColDay.b);
       }
     }
   });
@@ -329,7 +396,8 @@ export function createCelestialMandala() {
       Math.cos(nextTheta) * nextR + jitter(0, 0.05), Math.sin(nextTheta) * nextR + jitter(0, 0.05), 0
     );
 
-    colors.push(glowCol.r, glowCol.g, glowCol.b, glowCol.r, glowCol.g, glowCol.b);
+    nightColors.push(glowColNight.r, glowColNight.g, glowColNight.b, glowColNight.r, glowColNight.g, glowColNight.b);
+    dayColors.push(glowColDay.r, glowColDay.g, glowColDay.b, glowColDay.r, glowColDay.g, glowColDay.b);
   }
 
   // Radiating geometric rays and arcs
@@ -342,7 +410,8 @@ export function createCelestialMandala() {
       Math.cos(ang) * len, Math.sin(ang) * len, 0
     );
 
-    colors.push(glowCol.r, glowCol.g, glowCol.b, ringCol.r * 0.5, ringCol.g * 0.5, ringCol.b * 0.5);
+    nightColors.push(glowColNight.r, glowColNight.g, glowColNight.b, ringColNight.r * 0.5, ringColNight.r * 0.5, ringColNight.r * 0.5);
+    dayColors.push(glowColDay.r, glowColDay.g, glowColDay.b, ringColDay.r * 0.7, ringColDay.r * 0.7, ringColDay.r * 0.7);
   }
 
   // Astrolabe beads
@@ -370,25 +439,32 @@ export function createCelestialMandala() {
         const by2 = beadCenterY + Math.sin(a2) * bRing.beadRadius + jitter(0, 0.04);
 
         positions.push(bx1, by1, 0, bx2, by2, 0);
-        colors.push(glowCol.r, glowCol.g, glowCol.b, glowCol.r, glowCol.g, glowCol.b);
+        nightColors.push(glowColNight.r, glowColNight.g, glowColNight.b, glowColNight.r, glowColNight.g, glowColNight.b);
+        dayColors.push(glowColDay.r, glowColDay.g, glowColDay.b, glowColDay.r, glowColDay.g, glowColDay.b);
       }
 
       positions.push(
         beadCenterX - 0.3, beadCenterY, 0, beadCenterX + 0.3, beadCenterY, 0,
         beadCenterX, beadCenterY - 0.3, 0, beadCenterX, beadCenterY + 0.3, 0
       );
-      colors.push(
-        glowCol.r, glowCol.g, glowCol.b, glowCol.r, glowCol.g, glowCol.b,
-        glowCol.r, glowCol.g, glowCol.b, glowCol.r, glowCol.g, glowCol.b
+      nightColors.push(
+        glowColNight.r, glowColNight.g, glowColNight.b, glowColNight.r, glowColNight.g, glowColNight.b,
+        glowColNight.r, glowColNight.g, glowColNight.b, glowColNight.r, glowColNight.g, glowColNight.b
+      );
+      dayColors.push(
+        glowColDay.r, glowColDay.g, glowColDay.b, glowColDay.r, glowColDay.g, glowColDay.b,
+        glowColDay.r, glowColDay.g, glowColDay.b, glowColDay.r, glowColDay.g, glowColDay.b
       );
     }
   });
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  // Inicialmente en modo noche
+  const activeColors = new Float32Array(nightColors);
+  geometry.setAttribute('color', new THREE.BufferAttribute(activeColors, 3));
 
-  // CRITICAL: fog: false asegura que el sol se vea radiante y blanco desde cualquier punto sin ser oscurecido
+  // CRITICAL: fog: false asegura que el sol se vea radiante y limpio desde cualquier punto sin ser velado
   const material = new THREE.LineBasicMaterial({
     vertexColors: true,
     transparent: true,
@@ -400,10 +476,30 @@ export function createCelestialMandala() {
   group.add(mesh);
 
   // Posicionado en el horizonte a Z = -200 y tocando el plano del suelo directamente
-  // Radio exterior 32 a escala 2.0 = radio 64. Con centro en Y = groundY + 62, la base toca el suelo.
   const groundY = getTerrainHeight(0, -200);
   group.position.set(0, groundY + 62, -200);
   group.scale.set(2.0, 2.0, 2.0);
+
+  const f32Day = new Float32Array(dayColors);
+  const f32Night = new Float32Array(nightColors);
+  let lastNightFactor = -1;
+
+  group.update = function(delta, nightFactor = 1.0) {
+    // Rotación continua diurna y nocturna: suave de día (0.016 rad/s) y ceremonial de noche (0.030 rad/s)
+    const rotSpeed = THREE.MathUtils.lerp(0.016, 0.030, nightFactor);
+    group.rotation.z += rotSpeed * delta;
+
+    if (Math.abs(nightFactor - lastNightFactor) > 0.01) {
+      lastNightFactor = nightFactor;
+      const cA = geometry.attributes.color.array;
+      for (let k = 0; k < cA.length; k += 3) {
+        cA[k]     = THREE.MathUtils.lerp(f32Day[k],     f32Night[k],     nightFactor);
+        cA[k + 1] = THREE.MathUtils.lerp(f32Day[k + 1], f32Night[k + 1], nightFactor);
+        cA[k + 2] = THREE.MathUtils.lerp(f32Day[k + 2], f32Night[k + 2], nightFactor);
+      }
+      geometry.attributes.color.needsUpdate = true;
+    }
+  };
 
   return group;
 }
@@ -569,14 +665,16 @@ export function createPencilTree(config = {}) {
   // ====================================================
   const trunkPositions = [];
   const trunkColors = [];
-  const numStrands = 40;
+  const numStrands = 52;
   const trunkSteps = 20;
 
   // Ramas maestras que emergen del cáliz hacia la copa
   const branchEndpoints = [];
 
   for (let s = 0; s < numStrands; s++) {
-    const angle = (s / numStrands) * Math.PI * 2;
+    // Desorden natural de hebras: ángulo irregular no simétrico
+    const angleJitter = (Math.sin(s * 7.3) * 0.5 + Math.cos(s * 13.1) * 0.5) * (Math.PI / numStrands) * 1.3;
+    const angle = (s / numStrands) * Math.PI * 2 + angleJitter;
 
     // Asignación de color: 35% grafito negro puro, 65% color del árbol
     const isBlackLine = (s % 3 === 0);
@@ -591,9 +689,18 @@ export function createPencilTree(config = {}) {
     }
     if (!isRestored) strandCol = dormantTrunk;
 
-    // A) Raíz en el suelo (se extiende de 4.0 a 8.5 metros sobre el terreno)
-    const rootSpread = 4.2 + Math.random() * 4.3;
-    const rootSteps = 8;
+    // A) Raíz en el suelo: longitudes variables (cortas, medianas y largas) y desorden orgánico
+    const lenSeed = (Math.sin(s * 5.7 + position.x * 0.3) * 0.5 + 0.5);
+    let rootSpread;
+    if (lenSeed < 0.28) {
+      rootSpread = 7.0 + lenSeed * 25.0; // 7m a 14m
+    } else if (lenSeed < 0.65) {
+      rootSpread = 16.0 + (lenSeed - 0.28) * 38.0; // 16m a 30m
+    } else {
+      rootSpread = 32.0 + (lenSeed - 0.65) * 58.0; // 32m a 52m
+    }
+
+    const rootSteps = 16;
     let rxPrev = Math.cos(angle) * (trunkRadius * 2.6 + rootSpread);
     let rzPrev = Math.sin(angle) * (trunkRadius * 2.6 + rootSpread);
     let ryPrev = getTerrainHeight(position.x + rxPrev, position.z + rzPrev) - position.y + 0.04;
@@ -601,20 +708,16 @@ export function createPencilTree(config = {}) {
     for (let r = rootSteps - 1; r >= 0; r--) {
       const u = r / rootSteps;
       const dist = trunkRadius * 2.6 + u * rootSpread;
-      const meander = Math.sin(u * 3.8 + s) * 0.35 * u;
-      const rxCurr = Math.cos(angle) * dist + meander;
-      const rzCurr = Math.sin(angle) * dist + meander;
+
+      // Quiebre orgánico sutil para apariencia natural de raíz
+      const kink = Math.sin(u * 4.8 + s * 1.6) * 0.09 * (1.0 - u);
+      const rxCurr = Math.cos(angle + kink) * dist;
+      const rzCurr = Math.sin(angle + kink) * dist;
       const ryCurr = getTerrainHeight(position.x + rxCurr, position.z + rzCurr) - position.y + 0.04;
 
-      // Trazo principal y doble trazo
+      // Trazo único, limpio y nítido (sin doble línea artificial)
       trunkPositions.push(rxPrev, ryPrev, rzPrev, rxCurr, ryCurr, rzCurr);
-      trunkPositions.push(
-        rxPrev + leadThick, ryPrev, rzPrev + leadThick,
-        rxCurr + leadThick, ryCurr, rzCurr + leadThick
-      );
-
       trunkColors.push(strandCol.r, strandCol.g, strandCol.b, strandCol.r, strandCol.g, strandCol.b);
-      trunkColors.push(strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9, strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9);
 
       rxPrev = rxCurr;
       ryPrev = ryCurr;
@@ -646,20 +749,14 @@ export function createPencilTree(config = {}) {
       const cz = Math.sin(angle + twist) * r;
 
       trunkPositions.push(px, py, pz, cx, cy, cz);
-      trunkPositions.push(
-        px + leadThick, py, pz + leadThick,
-        cx + leadThick, cy, cz + leadThick
-      );
-
       trunkColors.push(strandCol.r, strandCol.g, strandCol.b, strandCol.r, strandCol.g, strandCol.b);
-      trunkColors.push(strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9, strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9);
 
       px = cx;
       py = cy;
       pz = cz;
     }
 
-    // C) Ramas maestras superiores (18 ramas que continúan desde el cáliz hacia las nubes de hojas)
+    // C) Ramas maestras superiores hacia las nubes de hojas
     if (s % 2 === 0) {
       const bAng = angle + (Math.random() - 0.5) * 0.4;
       const bSpread = crownRadius * (0.55 + Math.random() * 0.35);
@@ -669,13 +766,7 @@ export function createPencilTree(config = {}) {
       const bz = Math.sin(bAng) * bSpread;
 
       trunkPositions.push(px, py, pz, bx, by, bz);
-      trunkPositions.push(
-        px + leadThick, py, pz + leadThick,
-        bx + leadThick, by, bz + leadThick
-      );
-
       trunkColors.push(strandCol.r, strandCol.g, strandCol.b, strandCol.r, strandCol.g, strandCol.b);
-      trunkColors.push(strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9, strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9);
 
       branchEndpoints.push(new THREE.Vector3(bx, by, bz));
     }
@@ -724,8 +815,8 @@ export function createPencilTree(config = {}) {
     });
   }
 
-  // Generar trazos locos (380 bucles gestuales orgánicos)
-  const numScribbles = 390;
+  // Generar trazos locos más tupidos (520 bucles gestuales orgánicos)
+  const numScribbles = 520;
 
   for (let s = 0; s < numScribbles; s++) {
     let loopCenter;
@@ -802,18 +893,12 @@ export function createPencilTree(config = {}) {
         cpz = loopCenter.z + Math.sin(cAng) * coilRadius + jitter(0, 0.06);
       }
 
-      // Trazo principal
+      // Trazo principal nítido
       canopyPositions.push(ppx, ppy, ppz, cpx, cpy, cpz);
-      // Doble trazo con microdesfase para textura y grosor de lápiz
-      canopyPositions.push(
-        ppx + leadThick, ppy + leadThick * 0.5, ppz + leadThick,
-        cpx + leadThick, cpy + leadThick * 0.5, cpz + leadThick
-      );
 
       // Variación sutil de luminosidad entre trazos
       const colVar = isRestored ? strokeCol.clone().offsetHSL(0, 0, (Math.random() - 0.5) * 0.06) : strokeCol;
       canopyColors.push(colVar.r, colVar.g, colVar.b, colVar.r, colVar.g, colVar.b);
-      canopyColors.push(colVar.r * 0.92, colVar.g * 0.92, colVar.b * 0.92, colVar.r * 0.92, colVar.g * 0.92, colVar.b * 0.92);
 
       ppx = cpx;
       ppy = cpy;
@@ -937,12 +1022,15 @@ export function generateTreeSegments(config, outPositions, outColors, worldOffse
   const leadThick = 0.032;
 
   // 1. TRONCO Y RAÍCES
-  const numStrands = 40;
+  const numStrands = 52;
   const trunkSteps = 20;
   const branchEndpoints = [];
 
   for (let s = 0; s < numStrands; s++) {
-    const angle = (s / numStrands) * Math.PI * 2;
+    // Desorden natural de hebras: ángulo irregular no simétrico
+    const angleJitter = (Math.sin(s * 7.3) * 0.5 + Math.cos(s * 13.1) * 0.5) * (Math.PI / numStrands) * 1.3;
+    const angle = (s / numStrands) * Math.PI * 2 + angleJitter;
+
     const isBlackLine = (s % 3 === 0);
     let strandCol = graphiteBlack;
     if (!isBlackLine) {
@@ -955,8 +1043,18 @@ export function generateTreeSegments(config, outPositions, outColors, worldOffse
     }
     if (!isRestored) strandCol = dormantTrunk;
 
-    const rootSpread = 4.2 + Math.random() * 4.3;
-    const rootSteps = 8;
+    // A) Raíz en el suelo: longitudes variables (cortas, medianas y largas) y desorden orgánico
+    const lenSeed = (Math.sin(s * 5.7 + position.x * 0.3) * 0.5 + 0.5);
+    let rootSpread;
+    if (lenSeed < 0.28) {
+      rootSpread = 7.0 + lenSeed * 25.0; // 7m a 14m
+    } else if (lenSeed < 0.65) {
+      rootSpread = 16.0 + (lenSeed - 0.28) * 38.0; // 16m a 30m
+    } else {
+      rootSpread = 32.0 + (lenSeed - 0.65) * 58.0; // 32m a 52m
+    }
+
+    const rootSteps = 16;
     let rxPrev = Math.cos(angle) * (trunkRadius * 2.6 + rootSpread);
     let rzPrev = Math.sin(angle) * (trunkRadius * 2.6 + rootSpread);
     let ryPrev = getTerrainHeight(position.x + rxPrev, position.z + rzPrev) - position.y + 0.04;
@@ -964,22 +1062,19 @@ export function generateTreeSegments(config, outPositions, outColors, worldOffse
     for (let r = rootSteps - 1; r >= 0; r--) {
       const u = r / rootSteps;
       const dist = trunkRadius * 2.6 + u * rootSpread;
-      const meander = Math.sin(u * 3.8 + s) * 0.35 * u;
-      const rxCurr = Math.cos(angle) * dist + meander;
-      const rzCurr = Math.sin(angle) * dist + meander;
+
+      // Quiebre orgánico sutil para apariencia natural de raíz
+      const kink = Math.sin(u * 4.8 + s * 1.6) * 0.09 * (1.0 - u);
+      const rxCurr = Math.cos(angle + kink) * dist;
+      const rzCurr = Math.sin(angle + kink) * dist;
       const ryCurr = getTerrainHeight(position.x + rxCurr, position.z + rzCurr) - position.y + 0.04;
 
+      // Trazo único, limpio y nítido (sin doble línea)
       outPositions.push(
         rxPrev + ox, ryPrev + oy, rzPrev + oz,
         rxCurr + ox, ryCurr + oy, rzCurr + oz
       );
-      outPositions.push(
-        rxPrev + ox + leadThick, ryPrev + oy, rzPrev + oz + leadThick,
-        rxCurr + ox + leadThick, ryCurr + oy, rzCurr + oz + leadThick
-      );
-
       outColors.push(strandCol.r, strandCol.g, strandCol.b, strandCol.r, strandCol.g, strandCol.b);
-      outColors.push(strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9, strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9);
 
       rxPrev = rxCurr;
       ryPrev = ryCurr;
@@ -1013,13 +1108,7 @@ export function generateTreeSegments(config, outPositions, outColors, worldOffse
         px + ox, py + oy, pz + oz,
         cx + ox, cy + oy, cz + oz
       );
-      outPositions.push(
-        px + ox + leadThick, py + oy, pz + oz + leadThick,
-        cx + ox + leadThick, cy + oy, cz + oz + leadThick
-      );
-
       outColors.push(strandCol.r, strandCol.g, strandCol.b, strandCol.r, strandCol.g, strandCol.b);
-      outColors.push(strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9, strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9);
 
       px = cx;
       py = cy;
@@ -1038,13 +1127,7 @@ export function generateTreeSegments(config, outPositions, outColors, worldOffse
         px + ox, py + oy, pz + oz,
         bx + ox, by + oy, bz + oz
       );
-      outPositions.push(
-        px + ox + leadThick, py + oy, pz + oz + leadThick,
-        bx + ox + leadThick, by + oy, bz + oz + leadThick
-      );
-
       outColors.push(strandCol.r, strandCol.g, strandCol.b, strandCol.r, strandCol.g, strandCol.b);
-      outColors.push(strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9, strandCol.r * 0.9, strandCol.g * 0.9, strandCol.b * 0.9);
 
       branchEndpoints.push(new THREE.Vector3(bx, by, bz));
     }
@@ -1071,7 +1154,8 @@ export function generateTreeSegments(config, outPositions, outColors, worldOffse
     });
   }
 
-  const numScribbles = 390;
+  // Generar trazos locos más tupidos (520 bucles gestuales orgánicos)
+  const numScribbles = 520;
 
   for (let s = 0; s < numScribbles; s++) {
     let loopCenter;
@@ -1145,14 +1229,9 @@ export function generateTreeSegments(config, outPositions, outColors, worldOffse
         ppx + ox, ppy + oy, ppz + oz,
         cpx + ox, cpy + oy, cpz + oz
       );
-      outPositions.push(
-        ppx + ox + leadThick, ppy + oy + leadThick * 0.5, ppz + oz + leadThick,
-        cpx + ox + leadThick, cpy + oy + leadThick * 0.5, cpz + oz + leadThick
-      );
 
       const colVar = isRestored ? strokeCol.clone().offsetHSL(0, 0, (Math.random() - 0.5) * 0.06) : strokeCol;
       outColors.push(colVar.r, colVar.g, colVar.b, colVar.r, colVar.g, colVar.b);
-      outColors.push(colVar.r * 0.92, colVar.g * 0.92, colVar.b * 0.92, colVar.r * 0.92, colVar.g * 0.92, colVar.b * 0.92);
 
       ppx = cpx;
       ppy = cpy;
@@ -1332,15 +1411,49 @@ export function createNightSky(count = 175) {
  * - Gran Cometa: 100% activo únicamente cuando el jugador está cerca del sol y mira hacia el lado contrario (al sur).
  *   Es gigante, con estrella en la punta y larga cola, atravesando lentamente el cielo y descendiendo fuera del mundo.
  */
-export function createShootingStarAndComet() {
+// ====================================================
+// CONFIGURACIÓN DE LA LLUVIA DE ESTRELLAS (Fácil de modificar para pruebas)
+// ====================================================
+export const STAR_SHOWER_CONFIG = {
+  durationSeconds: 120.0,      // 2 minutos continuos de lluvia de estrellas
+  maxStars: 110,               // 110 estrellas para densidad continua y viva sin vacíos
+  minEntryDelay: 1.0,          // Mínimo de espera al llegar al cerro
+  maxEntryDelay: 7.0,          // Máximo de espera (random 1 a 7s)
+  cooldownSeconds: 22.0,       // Intervalo de calma cósmica antes de repetir si el jugador permanece arriba
+  remoteTriggerChance: 1.0,    // 100% en pruebas para mirador remoto
+  remoteSpot: { x: 38, z: 22, radius: 25 }, // Mirador panorámico lejano
+};
+
+export function createShootingStarAndComet(callbacks = {}) {
   const group = new THREE.Group();
 
   // ====================================================
-  // A. LLUVIA DE ESTRELLAS LENTAS HACIA EL SUELO (36 meteoros)
+  // A. LLUVIA DE ESTRELLAS EN EL MIRADOR (CLARO ELEVADO)
+  // Trazos a lápiz con forma de asterisco/esfera luminosa,
+  // avance direccional en cada rebote, flujo continuo ininterrumpido (110 estrellas)
+  // y persistencia en el mundo para verse desde lejos tras salir del cerro.
   // ====================================================
-  const maxMeteors = 36;
-  const segsPerMeteor = 14;
-  const totalVertices = maxMeteors * segsPerMeteor * 2;
+  const maxStars = STAR_SHOWER_CONFIG.maxStars;
+  let showerState = 'idle'; // 'idle' | 'waiting_to_start' | 'active'
+  let anticipationTimer = 0;
+  let showerElapsed = 0;
+  let remoteCooldown = 0;
+  let hillCooldown = 0;
+  let lastBounceAudioTime = 0;
+
+  // Segmentos locales del asterisco a lápiz (cruz principal + 2 diagonales + eje de profundidad 3D)
+  const ASTERISK_SEGS = [
+    [0, -1.0, 0,  0, 1.0, 0],
+    [-1.0, 0, 0,  1.0, 0, 0],
+    [-0.71, -0.71, 0,  0.71, 0.71, 0],
+    [-0.71, 0.71, 0,  0.71, -0.71, 0],
+    [0, 0, -0.55,  0, 0, 0.55],
+  ];
+
+  const asteriskSegCount = ASTERISK_SEGS.length; // 5
+  const trailSegCount = 3;                       // 3 segmentos de estela
+  const segsPerStar = asteriskSegCount + trailSegCount; // 8 segmentos = 16 vértices por estrella
+  const totalVertices = maxStars * segsPerStar * 2;
   const shootPositions = new Float32Array(totalVertices * 3);
   const shootColors = new Float32Array(totalVertices * 3);
 
@@ -1359,76 +1472,229 @@ export function createShootingStarAndComet() {
   group.add(shootMesh);
   shootMesh.visible = false;
 
-  const meteors = [];
-  for (let m = 0; m < maxMeteors; m++) {
-    meteors.push({
+  // Helper de textura suave circular para chispas de fuego y polvo estelar
+  function createSparkTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 32;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    grad.addColorStop(0.25, 'rgba(255, 235, 180, 0.95)');
+    grad.addColorStop(0.55, 'rgba(255, 140, 40, 0.45)');
+    grad.addColorStop(0.85, 'rgba(255, 60, 20, 0.1)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 32, 32);
+    return new THREE.CanvasTexture(canvas);
+  }
+
+  const sparkTexture = createSparkTexture();
+
+  // Partículas de Ascuas de Estrellas Caídas ("fueguitos / chispas de fogata")
+  const MAX_EMBER_PARTS = 420;
+  const emberPosArr = new Float32Array(MAX_EMBER_PARTS * 3);
+  const emberColArr = new Float32Array(MAX_EMBER_PARTS * 3);
+  const emberGeom = new THREE.BufferGeometry();
+  emberGeom.setAttribute('position', new THREE.BufferAttribute(emberPosArr, 3));
+  emberGeom.setAttribute('color', new THREE.BufferAttribute(emberColArr, 3));
+
+  const emberMat = new THREE.PointsMaterial({
+    size: 0.72,
+    map: sparkTexture,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  const emberPoints = new THREE.Points(emberGeom, emberMat);
+  group.add(emberPoints);
+
+  const emberParticles = [];
+  for (let i = 0; i < MAX_EMBER_PARTS; i++) {
+    emberParticles.push({
       active: false,
-      progress: 0,
-      duration: 4.2,
-      origin: new THREE.Vector3(),
-      target: new THREE.Vector3(),
-      delay: m * 0.25, // Cascada escalonada continua
-      color: new THREE.Color(0xffffff),
+      x: 0, y: 0, z: 0,
+      vx: 0, vy: 0, vz: 0,
+      life: 0,
+      maxLife: 1.0,
     });
   }
 
-  function spawnMeteor(m) {
-    m.active = true;
-    m.progress = 0;
-    // Caída lenta, hermosa y suave (3.5 a 5.5 segundos)
-    m.duration = 3.6 + Math.random() * 2.0;
+  function spawnEmber(x, y, z, parentVx = 0, parentVz = 0) {
+    for (let i = 0; i < MAX_EMBER_PARTS; i++) {
+      const p = emberParticles[i];
+      if (!p.active) {
+        p.active = true;
+        p.x = x + (Math.random() - 0.5) * 0.28;
+        p.y = y + 0.08 + Math.random() * 0.14;
+        p.z = z + (Math.random() - 0.5) * 0.28;
+        p.vx = (Math.random() - 0.5) * 0.45 + parentVx * 0.2;
+        p.vy = 0.9 + Math.random() * 1.5; // Flota hacia arriba como aire caliente de fogata
+        p.vz = (Math.random() - 0.5) * 0.45 + parentVz * 0.2;
+        p.life = 0;
+        p.maxLife = 0.75 + Math.random() * 0.95;
+        break;
+      }
+    }
+  }
 
-    // Origen alto en la bóveda celeste sobre el claro elevado
-    const spreadX = (Math.random() - 0.5) * 85;
-    const spreadZ = (Math.random() - 0.5) * 85;
-    const origX = CLEARING_LOCATION.x + spreadX;
-    const origZ = CLEARING_LOCATION.z + spreadZ;
-    const origY = 90 + Math.random() * 40;
-    m.origin.set(origX, origY, origZ);
+  // Partículas de Polvo Cósmico del Gran Cometa
+  const MAX_COMET_PARTS = 260;
+  const cometPosArr = new Float32Array(MAX_COMET_PARTS * 3);
+  const cometColArr = new Float32Array(MAX_COMET_PARTS * 3);
+  const cometDustGeom = new THREE.BufferGeometry();
+  cometDustGeom.setAttribute('position', new THREE.BufferAttribute(cometPosArr, 3));
+  cometDustGeom.setAttribute('color', new THREE.BufferAttribute(cometColArr, 3));
 
-    // Destino en el suelo (cae de verdad hasta el relieve)
-    const driftX = (Math.random() - 0.45) * 45;
-    const driftZ = (Math.random() - 0.5) * 40;
-    const targX = origX + driftX;
-    const targZ = origZ + driftZ;
-    const targY = getTerrainHeight(targX, targZ);
-    m.target.set(targX, targY, targZ);
+  const cometDustMat = new THREE.PointsMaterial({
+    size: 4.8, // Gran tamaño en la alta estratósfera a 170m
+    map: sparkTexture,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  const cometDustPoints = new THREE.Points(cometDustGeom, cometDustMat);
+  group.add(cometDustPoints);
+
+  const cometDustParticles = [];
+  for (let i = 0; i < MAX_COMET_PARTS; i++) {
+    cometDustParticles.push({
+      active: false,
+      x: 0, y: 0, z: 0,
+      vx: 0, vy: 0, vz: 0,
+      life: 0,
+      maxLife: 2.2,
+      r: 1, g: 1, b: 1,
+    });
+  }
+
+  function spawnCometDust(x, y, z, oppVx, oppVy, oppVz) {
+    for (let i = 0; i < MAX_COMET_PARTS; i++) {
+      const p = cometDustParticles[i];
+      if (!p.active) {
+        p.active = true;
+        p.x = x + (Math.random() - 0.5) * 4.5;
+        p.y = y + (Math.random() - 0.5) * 4.5;
+        p.z = z + (Math.random() - 0.5) * 4.5;
+        p.vx = oppVx * (3.5 + Math.random() * 8.0) + (Math.random() - 0.5) * 2.5;
+        p.vy = oppVy * (3.5 + Math.random() * 8.0) + (Math.random() - 0.5) * 2.5;
+        p.vz = oppVz * (3.5 + Math.random() * 8.0) + (Math.random() - 0.5) * 2.5;
+        p.life = 0;
+        p.maxLife = 1.8 + Math.random() * 1.8;
+
+        const choice = Math.random();
+        if (choice < 0.42) {
+          p.r = 1.0; p.g = 1.0; p.b = 1.0; // Blanco diamante
+        } else if (choice < 0.76) {
+          p.r = 0.45; p.g = 0.85; p.b = 1.0; // Cian astral
+        } else {
+          p.r = 1.0; p.g = 0.88; p.b = 0.35; // Oro estelar
+        }
+        break;
+      }
+    }
+  }
+
+  const stars = [];
+  for (let s = 0; s < maxStars; s++) {
+    stars.push({
+      active: false,
+      x: 0, y: 0, z: 0,
+      vx: 0, vy: 0, vz: 0,
+      rotX: 0, rotY: 0, rotZ: 0,
+      scale: 0.35,
+      baseScale: 0.42,
+      bounces: 0,
+      maxBounces: 4,
+      elasticity: 0.80,
+      travelHeading: 0,
+      forwardSpeed: 3.5,
+      hasTouchedGround: false,
+      fadeTimer: 0,
+      fadeDuration: 3.5,
+      delay: 0,
+      baseColor: new THREE.Color(0xffffff),
+    });
+  }
+
+  function spawnStar(star) {
+    star.active = true;
+    star.bounces = 0;
+    star.hasTouchedGround = false;
+    star.fadeTimer = 0;
+    star.fadeDuration = 2.6 + Math.random() * 3.4; // Ritmo aleatorio de extinción (2.6s a 6.0s)
+    star.baseScale = 0.32 + Math.random() * 0.14;
+    star.scale = star.baseScale * 0.22;
+
+    // Física de esfera y avance direccional suave
+    star.maxBounces = 3 + Math.floor(Math.random() * 3); // 3 a 5 rebotes
+    star.elasticity = 0.74 + Math.random() * 0.14;       // 0.74 a 0.88
+    star.travelHeading = Math.random() * Math.PI * 2;   // Dirección en la que avanza botando
+    star.forwardSpeed = 2.2 + Math.random() * 1.6;      // Impulso moderado para permanecer en el cerro
+
+    // Enfoque celestial concentrado directamente sobre el mirador (radio 18m)
+    // Evita que caigan alejadas del cerro y permite contemplarlas claramente desde lejos
+    const spawnRadius = 18.0;
+    const ang = Math.random() * Math.PI * 2;
+    const dist = Math.sqrt(Math.random()) * spawnRadius;
+    star.x = CLEARING_LOCATION.x + Math.cos(ang) * dist;
+    star.z = CLEARING_LOCATION.z + Math.sin(ang) * dist;
+    star.y = 150 + Math.random() * 35;
+
+    // Descenso majestuoso enfocado (deriva horizontal mínima para no salir del cerro)
+    star.vx = (Math.random() - 0.5) * 0.35;
+    star.vz = (Math.random() - 0.5) * 0.35;
+    star.vy = -(2.8 + Math.random() * 1.8);
+
+    star.rotX = Math.random() * Math.PI * 2;
+    star.rotY = Math.random() * Math.PI * 2;
+    star.rotZ = Math.random() * Math.PI * 2;
 
     const r = Math.random();
-    if (r < 0.45) m.color.set(0xffffff); // Blanco puro
-    else if (r < 0.78) m.color.set(0x38bdf8); // Celeste cian resplandeciente
-    else m.color.set(0xfef08a); // Oro polvo
+    if (r < 0.45) star.baseColor.set(0xffffff);      // Blanco luz
+    else if (r < 0.78) star.baseColor.set(0x7dd3fc); // Celeste cristalino
+    else star.baseColor.set(0xfef08a);               // Oro polvo tenue
   }
 
   // ====================================================
-  // B. GRAN COMETA CEREMONIAL (Al lado contrario del Sol)
+  // B. GRAN COMETA CEREMONIAL (Alta Bóveda Celeste)
   // ====================================================
   const cometGroup = new THREE.Group();
   group.add(cometGroup);
   cometGroup.visible = false;
 
-  // 1. Cabeza: Gran estrella dibujada con anillos y rayos radiantes
+  // 1. Cabeza: Gran estrella monumental con 16 rayos y 4 anillos concéntricos
   const cometHeadGeom = new THREE.BufferGeometry();
   const headPositions = [];
   const headColors = [];
   const headRays = [
-    // Rayos principales en cruz (longitud 8.5)
-    [0, -8.5, 0, 0, 8.5, 0],
-    [-8.5, 0, 0, 8.5, 0, 0],
-    [0, 0, -8.5, 0, 0, 8.5],
-    // Rayos diagonales (longitud 6.0)
-    [-5.0, -5.0, 0, 5.0, 5.0, 0],
-    [-5.0, 5.0, 0, 5.0, -5.0, 0],
-    [0, -5.0, -5.0, 0, 5.0, 5.0],
+    // Rayos principales en cruz (longitud 12.0)
+    [0, -12.0, 0, 0, 12.0, 0],
+    [-12.0, 0, 0, 12.0, 0, 0],
+    [0, 0, -12.0, 0, 0, 12.0],
+    // Rayos diagonales principales (longitud 9.0)
+    [-7.0, -7.0, 0, 7.0, 7.0, 0],
+    [-7.0, 7.0, 0, 7.0, -7.0, 0],
+    [0, -7.0, -7.0, 0, 7.0, 7.0],
+    // Rayos estelares secundarios (longitud 6.5)
+    [-3.0, -6.5, 0, 3.0, 6.5, 0],
+    [-6.5, -3.0, 0, 6.5, 3.0, 0],
+    [0, -3.0, -6.5, 0, 3.0, 6.5],
   ];
   headRays.forEach(([x1, y1, z1, x2, y2, z2]) => {
     headPositions.push(x1, y1, z1, x2, y2, z2);
-    headColors.push(1, 1, 1, 1, 1, 1);
+    headColors.push(1, 0.96, 0.75, 1, 0.96, 0.75);
   });
 
-  // Anillos concéntricos de la estrella del cometa
-  [1.8, 3.6, 5.8].forEach((rad, rIdx) => {
-    const pts = 24;
+  // 4 Anillos concéntricos radiantes
+  [1.6, 3.4, 5.8, 8.5].forEach((rad, rIdx) => {
+    const pts = 28;
     for (let i = 0; i < pts; i++) {
       const a1 = (i / pts) * Math.PI * 2;
       const a2 = ((i + 1) / pts) * Math.PI * 2;
@@ -1436,7 +1702,7 @@ export function createShootingStarAndComet() {
         Math.cos(a1) * rad, Math.sin(a1) * rad, 0,
         Math.cos(a2) * rad, Math.sin(a2) * rad, 0
       );
-      const col = rIdx === 0 ? [1, 1, 1] : (rIdx === 1 ? [0.4, 0.8, 1] : [1, 0.9, 0.4]);
+      const col = rIdx === 0 ? [1, 1, 1] : (rIdx === 1 ? [1, 0.9, 0.4] : (rIdx === 2 ? [0.4, 0.85, 1] : [1, 0.75, 0.2]));
       headColors.push(col[0], col[1], col[2], col[0], col[1], col[2]);
     }
   });
@@ -1453,14 +1719,14 @@ export function createShootingStarAndComet() {
   const cometHeadMesh = new THREE.LineSegments(cometHeadGeom, cometHeadMat);
   cometGroup.add(cometHeadMesh);
 
-  // Luz estelar en la punta del cometa
-  const cometLight = new THREE.PointLight(0xfff0aa, 2.5, 35.0);
+  // Luz estelar radiante
+  const cometLight = new THREE.PointLight(0xfff8d0, 4.8, 65.0);
   cometGroup.add(cometLight);
 
-  // 2. Gran Cola del Cometa (48 filamentos y 95 unidades de largo)
+  // 2. Gran Cola del Cometa (96 filamentos y 150 unidades de largo)
   const cometTailGeom = new THREE.BufferGeometry();
-  const cometTailLines = 48;
-  const cometTailSegs = 14;
+  const cometTailLines = 96;
+  const cometTailSegs = 16;
   const cometPositions = new Float32Array(cometTailLines * cometTailSegs * 2 * 3);
   const cometColors = new Float32Array(cometTailLines * cometTailSegs * 2 * 3);
 
@@ -1470,7 +1736,7 @@ export function createShootingStarAndComet() {
   const cometTailMat = new THREE.LineBasicMaterial({
     vertexColors: true,
     transparent: true,
-    opacity: 0.95,
+    opacity: 0.96,
     depthWrite: false,
     fog: false,
   });
@@ -1478,158 +1744,394 @@ export function createShootingStarAndComet() {
   cometGroup.add(cometTailMesh);
 
   let cometActive = false;
+  let cometWaitTimer = 0;
+  let cometPending = false;
   let cometProgress = 0;
-  let cometDuration = 38.0; // Muy lento y majestuoso
-  // Aparece al lado contrario del sol (Sur, Z en +75 a +130)
-  let cometStart = new THREE.Vector3(-220, 120, 75);
-  let cometEnd = new THREE.Vector3(220, 32, 125);
+  let cometDuration = 42.0; // Atraviesa el cielo completo en 42 segundos
+  // Atraviesa en la alta bóveda celeste (Y ~ 160 a 180) de horizonte a horizonte
+  let cometStart = new THREE.Vector3(-340, 175, 75);
+  let cometEnd = new THREE.Vector3(340, 160, 95);
 
   function triggerGiantComet() {
     cometActive = true;
     cometProgress = 0;
-    cometDuration = 36.0 + Math.random() * 8.0;
+    cometDuration = 40.0 + Math.random() * 8.0;
 
-    // Dirección: cruza todo el cielo hacia el sur (lado contrario al sol en Z = -200)
     const fromLeft = Math.random() > 0.5;
-    const startX = fromLeft ? -230 : 230;
+    const startX = fromLeft ? -340 : 340;
     const endX = -startX;
-    // Comienza muy alto y desciende suavemente ("bajando, fuera del mundo")
-    cometStart.set(startX, 115 + Math.random() * 25, 70 + Math.random() * 30);
-    cometEnd.set(endX, 28 + Math.random() * 15, 110 + Math.random() * 30);
+    // Cruza la alta cúpula sin descender al terreno
+    cometStart.set(startX, 168 + Math.random() * 12, 75 + Math.random() * 20);
+    cometEnd.set(endX, 158 + Math.random() * 12, 90 + Math.random() * 20);
 
     cometGroup.visible = true;
+    callbacks.onComet?.();
   }
 
   return {
     group,
-    update(delta, time, nightFactor = 1.0, isPlayerInClearing = false, isPlayerNearSun = false) {
+    update(delta, time, nightFactor = 1.0, isPlayerInClearing = false, isPlayerNearSun = false, playerPos = null) {
       // ----------------------------------------------------
-      // 1. LLUVIA DE ESTRELLAS: 100% en el claro, 0% afuera
+      // 1. LLUVIA DE ESTRELLAS: FENÓMENO PERSISTENTE DEL MUNDO (SOLO DE NOCHE)
       // ----------------------------------------------------
-      if (isPlayerInClearing) {
-        shootMesh.visible = true;
+      const isNight = (nightFactor > 0.45);
 
-        for (let mIdx = 0; mIdx < maxMeteors; mIdx++) {
-          const m = meteors[mIdx];
-          if (!m.active) {
-            if (m.delay > 0) {
-              m.delay -= delta;
-            } else {
-              spawnMeteor(m);
+      if (remoteCooldown > 0) {
+        remoteCooldown -= delta;
+      }
+      if (hillCooldown > 0) {
+        hillCooldown -= delta;
+      }
+      if (!isPlayerInClearing) {
+        hillCooldown = 0; // Disponible de inmediato si el jugador baja y vuelve a subir
+      }
+
+      // Comprobar punto de observación remoto
+      const inRemoteSpot = (playerPos &&
+        Math.hypot(playerPos.x - STAR_SHOWER_CONFIG.remoteSpot.x, playerPos.z - STAR_SHOWER_CONFIG.remoteSpot.z) < STAR_SHOWER_CONFIG.remoteSpot.radius);
+
+      if (isNight) {
+        if (showerState === 'idle') {
+          if (isPlayerInClearing && hillCooldown <= 0) {
+            // Llegada al cerro: tiempo de espera aleatorio de 1 a 7 segundos
+            showerState = 'waiting_to_start';
+            anticipationTimer = STAR_SHOWER_CONFIG.minEntryDelay + Math.random() * (STAR_SHOWER_CONFIG.maxEntryDelay - STAR_SHOWER_CONFIG.minEntryDelay);
+            callbacks.onAnticipation?.();
+          } else if (inRemoteSpot && remoteCooldown <= 0) {
+            // Mirador lejano: probabilidad de gatillar la lluvia a lo lejos (100% en pruebas)
+            if (Math.random() <= STAR_SHOWER_CONFIG.remoteTriggerChance) {
+              showerState = 'waiting_to_start';
+              anticipationTimer = 1.5 + Math.random() * 3.0;
+              remoteCooldown = 180.0;
+              callbacks.onAnticipation?.();
             }
+          }
+        }
+      } else {
+        // En el día la lluvia no se produce
+        if (showerState !== 'idle') {
+          showerState = 'idle';
+          anticipationTimer = 0;
+          showerElapsed = 0;
+          shootMesh.visible = false;
+          for (let sIdx = 0; sIdx < maxStars; sIdx++) {
+            stars[sIdx].active = false;
           }
         }
       }
 
-      let anyMeteorActive = false;
+      if (showerState === 'waiting_to_start') {
+        anticipationTimer -= delta;
+        if (anticipationTimer <= 0) {
+          showerState = 'active';
+          showerElapsed = 0;
+          shootMesh.visible = true;
+          callbacks.onStart?.();
+
+          // Sembrar las 110 estrellas a lo largo de toda la columna de aire para lluvia continua desde segundo 0
+          for (let sIdx = 0; sIdx < maxStars; sIdx++) {
+            const s = stars[sIdx];
+            spawnStar(s);
+            const gY = getTerrainHeight(s.x, s.z);
+            s.y = gY + 10 + Math.random() * 165;
+            s.delay = 0;
+          }
+        }
+      }
+
+      if (showerState === 'active') {
+        showerElapsed += delta;
+        shootMesh.visible = true;
+      }
+
+      const canSpawnNew = (showerState === 'active') && (showerElapsed < STAR_SHOWER_CONFIG.durationSeconds);
+      let anyStarActive = false;
       const posArr = shootGeom.attributes.position.array;
       const colArr = shootGeom.attributes.color.array;
 
-      for (let mIdx = 0; mIdx < maxMeteors; mIdx++) {
-        const m = meteors[mIdx];
-        const baseOffset = mIdx * segsPerMeteor * 6;
+      if (showerState === 'active') {
+        for (let sIdx = 0; sIdx < maxStars; sIdx++) {
+          const m = stars[sIdx];
+          const baseOffset = sIdx * segsPerStar * 6;
 
-        if (m.active) {
-          m.progress += delta / m.duration;
-
-          if (m.progress >= 1.0) {
-            m.active = false;
-            // Si el jugador sigue en el claro, se reinicia en bucle continuo
-            if (isPlayerInClearing) {
-              m.delay = Math.random() * 0.8;
+          if (!m.active) {
+            if (canSpawnNew) {
+              if (m.delay > 0) {
+                m.delay -= delta;
+              } else {
+                spawnStar(m);
+              }
             }
-            for (let k = 0; k < segsPerMeteor * 6; k++) {
+          }
+
+          if (m.active) {
+            const groundY = getTerrainHeight(m.x, m.z);
+            const altitude = Math.max(0, m.y - groundY);
+
+            if (m.hasTouchedGround) {
+              m.fadeTimer += delta;
+            }
+            const fadeProg = m.hasTouchedGround
+              ? THREE.MathUtils.clamp(m.fadeTimer / m.fadeDuration, 0, 1)
+              : 0;
+
+            if (fadeProg >= 1.0) {
+              m.active = false;
+              m.delay = Math.random() * 0.25; // Reaparición inmediata asíncrona
+              for (let k = 0; k < segsPerStar * 6; k++) {
+                posArr[baseOffset + k] = 0;
+                colArr[baseOffset + k] = 0;
+              }
+              continue;
+            }
+
+            // Gravedad
+            m.vy += -5.2 * delta;
+            if (m.vy < -8.0) m.vy = -8.0;
+
+            m.x += m.vx * delta;
+            m.y += m.vy * delta;
+            m.z += m.vz * delta;
+
+            if (!m.hasTouchedGround) {
+              const distFactor = THREE.MathUtils.clamp(1.0 - (altitude / 125.0), 0.22, 1.0);
+              m.scale = m.baseScale * distFactor;
+            } else {
+              m.scale = Math.max(0.04, m.baseScale * (1.0 - fadeProg * 0.65));
+            }
+
+            // Normal del terreno
+            const eps = 0.45;
+            const hL = getTerrainHeight(m.x - eps, m.z);
+            const hR = getTerrainHeight(m.x + eps, m.z);
+            const hD = getTerrainHeight(m.x, m.z - eps);
+            const hU = getTerrainHeight(m.x, m.z + eps);
+            const nx = (hL - hR) / (2 * eps);
+            const nz = (hD - hU) / (2 * eps);
+            const invLen = 1.0 / Math.sqrt(nx * nx + 1.0 + nz * nz);
+            const normX = nx * invLen;
+            const normY = 1.0 * invLen;
+            const normZ = nz * invLen;
+
+            const contactY = groundY + m.scale * 0.4;
+            if (m.y <= contactY) {
+              m.y = contactY;
+
+              if (!m.hasTouchedGround) {
+                m.hasTouchedGround = true;
+                m.fadeTimer = 0;
+              }
+
+              m.bounces++;
+              if (m.bounces === 1 && (time - lastBounceAudioTime > 0.16)) {
+                lastBounceAudioTime = time;
+                callbacks.onStarLand?.();
+              }
+
+              // Vector de avance horizontal fijo de la estrella
+              const fwdX = Math.cos(m.travelHeading);
+              const fwdZ = Math.sin(m.travelHeading);
+
+              const vDotN = m.vx * normX + m.vy * normY + m.vz * normZ;
+
+              if (vDotN < 0 && m.bounces <= m.maxBounces) {
+                const e = m.elasticity * Math.pow(0.80, m.bounces - 1);
+
+                // Salto vertical elevado
+                const minVy = Math.max(1.2, 4.4 * Math.pow(0.74, m.bounces - 1));
+                m.vy = Math.min(5.4, Math.max(minVy, -vDotN * normY * e));
+
+                // Impulso de avance hacia adelante moderado (permanece sobre el cerro)
+                const bFwdSpd = (m.forwardSpeed * 0.55) * Math.pow(0.86, m.bounces - 1);
+                m.vx = fwdX * bFwdSpd + normX * 0.6;
+                m.vz = fwdZ * bFwdSpd + normZ * 0.6;
+              } else {
+                // Rodadura mientras se extingue: avanza suavemente deslizándose
+                m.vy = 0;
+                const rollFriction = Math.pow(0.18, delta);
+                m.vx = m.vx * rollFriction + fwdX * (m.forwardSpeed * 0.20) * delta + normX * 0.8 * delta;
+                m.vz = m.vz * rollFriction + fwdZ * (m.forwardSpeed * 0.20) * delta + normZ * 0.8 * delta;
+              }
+
+              // Emisión de ascuas y chispas de fogata viva ("fueguitos pequeños") mientras rebota y rueda
+              if (m.hasTouchedGround && fadeProg < 0.90) {
+                if (Math.random() < 0.45) {
+                  spawnEmber(m.x, m.y, m.z, m.vx, m.vz);
+                }
+              }
+            }
+
+            // Rotación esférica de rodadura
+            m.rotX += m.vz * 4.5 * delta;
+            m.rotZ -= m.vx * 4.5 * delta;
+            m.rotY += 0.8 * delta;
+
+            anyStarActive = true;
+
+            // Color y desvanecimiento
+            let cr = 1.0, cg = 1.0, cb = 1.0;
+            if (!m.hasTouchedGround) {
+              cr = m.baseColor.r;
+              cg = m.baseColor.g;
+              cb = m.baseColor.b;
+            } else {
+              const sparkFlicker = 1.0 + Math.sin(time * 30 + m.x * 5.0) * 0.15;
+              if (fadeProg < 0.28) {
+                const u = fadeProg / 0.28;
+                cr = 1.0 * sparkFlicker;
+                cg = THREE.MathUtils.lerp(0.92, 0.65, u) * sparkFlicker;
+                cb = THREE.MathUtils.lerp(0.55, 0.18, u) * sparkFlicker;
+              } else if (fadeProg < 0.68) {
+                const u = (fadeProg - 0.28) / 0.40;
+                cr = THREE.MathUtils.lerp(1.0, 0.68, u) * sparkFlicker;
+                cg = THREE.MathUtils.lerp(0.65, 0.16, u) * sparkFlicker;
+                cb = THREE.MathUtils.lerp(0.18, 0.02, u);
+              } else {
+                const u = (fadeProg - 0.68) / 0.32;
+                const alphaFade = Math.max(0, 1.0 - u);
+                cr = 0.68 * alphaFade;
+                cg = 0.16 * alphaFade;
+                cb = 0.02 * alphaFade;
+              }
+            }
+
+            // Dibujar 5 segmentos asterisco rotado en 3D
+            const cosX = Math.cos(m.rotX), sinX = Math.sin(m.rotX);
+            const cosY = Math.cos(m.rotY), sinY = Math.sin(m.rotY);
+            const cosZ = Math.cos(m.rotZ), sinZ = Math.sin(m.rotZ);
+            const sc = m.scale;
+            const cx = m.x, cy = m.y, cz = m.z;
+
+            for (let s = 0; s < asteriskSegCount; s++) {
+              const seg = ASTERISK_SEGS[s];
+              const idx = baseOffset + s * 6;
+
+              const lx1 = seg[0], ly1 = seg[1], lz1 = seg[2];
+              const y1_a = ly1 * cosX - lz1 * sinX;
+              const z1_a = ly1 * sinX + lz1 * cosX;
+              const x2_a = lx1 * cosY + z1_a * sinY;
+              const z2_a = -lx1 * sinY + z1_a * cosY;
+              posArr[idx]     = cx + (x2_a * cosZ - y1_a * sinZ) * sc;
+              posArr[idx + 1] = cy + (x2_a * sinZ + y1_a * cosZ) * sc;
+              posArr[idx + 2] = cz + z2_a * sc;
+
+              const lx2 = seg[3], ly2 = seg[4], lz2 = seg[5];
+              const y1_b = ly2 * cosX - lz2 * sinX;
+              const z1_b = ly2 * sinX + lz2 * cosX;
+              const x2_b = lx2 * cosY + z1_b * sinY;
+              const z2_b = -lx2 * sinY + z1_b * cosY;
+              posArr[idx + 3] = cx + (x2_b * cosZ - y1_b * sinZ) * sc;
+              posArr[idx + 4] = cy + (x2_b * sinZ + y1_b * cosZ) * sc;
+              posArr[idx + 5] = cz + z2_b * sc;
+
+              colArr[idx]     = cr;
+              colArr[idx + 1] = cg;
+              colArr[idx + 2] = cb;
+              colArr[idx + 3] = cr * 0.95;
+              colArr[idx + 4] = cg * 0.95;
+              colArr[idx + 5] = cb * 0.95;
+            }
+
+            // Estela (pierde la cola poco antes de tocar suelo o al tocarlo)
+            const speed = Math.hypot(m.vx, m.vy, m.vz);
+            const hasTrail = (!m.hasTouchedGround && altitude > 2.8 && speed > 0.8);
+            const invSpd = hasTrail ? (1.0 / speed) : 0;
+            const tDirX = m.vx * invSpd, tDirY = m.vy * invSpd, tDirZ = m.vz * invSpd;
+            const trailLen = hasTrail ? Math.min(4.8, speed * 0.55) : 0;
+
+            for (let t = 0; t < trailSegCount; t++) {
+              const idx = baseOffset + (asteriskSegCount + t) * 6;
+              if (hasTrail) {
+                const fracA = t / trailSegCount;
+                const fracB = (t + 1) / trailSegCount;
+                const lenA = fracA * trailLen;
+                const lenB = fracB * trailLen;
+
+                posArr[idx]     = cx - tDirX * lenA;
+                posArr[idx + 1] = cy - tDirY * lenA;
+                posArr[idx + 2] = cz - tDirZ * lenA;
+                posArr[idx + 3] = cx - tDirX * lenB;
+                posArr[idx + 4] = cy - tDirY * lenB;
+                posArr[idx + 5] = cz - tDirZ * lenB;
+
+                const fadeA = (1.0 - fracA) * 0.85;
+                const fadeB = (1.0 - fracB) * 0.85;
+
+                colArr[idx]     = cr * fadeA;
+                colArr[idx + 1] = cg * fadeA;
+                colArr[idx + 2] = cb * fadeA;
+                colArr[idx + 3] = cr * fadeB;
+                colArr[idx + 4] = cg * fadeB;
+                colArr[idx + 5] = cb * fadeB;
+              } else {
+                for (let k = 0; k < 6; k++) {
+                  posArr[idx + k] = 0;
+                  colArr[idx + k] = 0;
+                }
+              }
+            }
+          } else {
+            for (let k = 0; k < segsPerStar * 6; k++) {
               posArr[baseOffset + k] = 0;
               colArr[baseOffset + k] = 0;
             }
-          } else {
-            anyMeteorActive = true;
-            const ox = m.origin.x, oy = m.origin.y, oz = m.origin.z;
-            const tx = m.target.x, ty = m.target.y, tz = m.target.z;
-
-            const hx = ox + (tx - ox) * m.progress;
-            const hy = oy + (ty - oy) * m.progress;
-            const hz = oz + (tz - oz) * m.progress;
-
-            const tdx = tx - ox;
-            const tdy = ty - oy;
-            const tdz = tz - oz;
-            const travelLen = Math.hypot(tdx, tdy, tdz) || 1.0;
-            const invTravel = 1.0 / travelLen;
-            const dirX = tdx * invTravel;
-            const dirY = tdy * invTravel;
-            const dirZ = tdz * invTravel;
-            const trailLen = Math.min(26.0, travelLen * m.progress);
-
-            for (let i = 0; i < segsPerMeteor; i++) {
-              const fracA = i / segsPerMeteor;
-              const fracB = (i + 1) / segsPerMeteor;
-
-              const lenA = fracA * trailLen;
-              const lenB = fracB * trailLen;
-
-              const idx = baseOffset + i * 6;
-              posArr[idx]     = hx - dirX * lenA;
-              posArr[idx + 1] = hy - dirY * lenA;
-              posArr[idx + 2] = hz - dirZ * lenA;
-              posArr[idx + 3] = hx - dirX * lenB;
-              posArr[idx + 4] = hy - dirY * lenB;
-              posArr[idx + 5] = hz - dirZ * lenB;
-
-              const fadeA = (1.0 - fracA) * Math.sin(m.progress * Math.PI);
-              const fadeB = (1.0 - fracB) * Math.sin(m.progress * Math.PI);
-
-              colArr[idx] = fadeA * m.color.r;
-              colArr[idx + 1] = fadeA * m.color.g;
-              colArr[idx + 2] = fadeA * m.color.b;
-
-              colArr[idx + 3] = fadeB * m.color.r * 0.7;
-              colArr[idx + 4] = fadeB * m.color.g * 0.7;
-              colArr[idx + 5] = fadeB * m.color.b * 0.7;
-            }
-          }
-        } else {
-          // Limpiar si no está activo
-          for (let k = 0; k < segsPerMeteor * 6; k++) {
-            posArr[baseOffset + k] = 0;
-            colArr[baseOffset + k] = 0;
           }
         }
       }
 
-      if (anyMeteorActive) {
+      if (anyStarActive) {
         shootGeom.attributes.position.needsUpdate = true;
         shootGeom.attributes.color.needsUpdate = true;
-      } else {
+      } else if (showerState === 'idle') {
         shootMesh.visible = false;
       }
 
+      // Si el tiempo de lluvia terminó y ya no quedan estrellas activas, pasa a reposo
+      if (showerState === 'active' && showerElapsed >= STAR_SHOWER_CONFIG.durationSeconds && !anyStarActive) {
+        showerState = 'idle';
+        shootMesh.visible = false;
+        hillCooldown = STAR_SHOWER_CONFIG.cooldownSeconds || 22.0;
+        callbacks.onEnd?.();
+      }
+
       // ----------------------------------------------------
-      // 2. GRAN COMETA: 100% cerca del sol, 0% afuera
+      // 2. GRAN COMETA EN LA ALTA BÓVEDA CELESTE
       // ----------------------------------------------------
       if (isPlayerNearSun) {
-        if (!cometActive) {
-          triggerGiantComet();
+        if (!cometActive && !cometPending) {
+          cometPending = true;
+          cometWaitTimer = 2.0 + Math.random() * 5.0; // Espera aleatoria de 2 a 7 segundos
         }
       } else {
+        cometPending = false;
         if (cometActive) {
           cometActive = false;
           cometGroup.visible = false;
         }
       }
 
+      if (cometPending) {
+        cometWaitTimer -= delta;
+        if (cometWaitTimer <= 0) {
+          cometPending = false;
+          triggerGiantComet();
+        }
+      }
+
       if (cometActive) {
         cometProgress += delta / cometDuration;
         if (cometProgress >= 1.0) {
-          // Si continúa cerca del sol, reinicia inmediatamente
           if (isPlayerNearSun) {
-            triggerGiantComet();
+            cometPending = true;
+            cometWaitTimer = 2.0 + Math.random() * 5.0;
+            cometActive = false;
+            cometGroup.visible = false;
           } else {
             cometActive = false;
             cometGroup.visible = false;
           }
         } else {
-          // Posición de la cabeza (zero-allocation)
+          // Posición en la alta bóveda celeste
           const headX = cometStart.x + (cometEnd.x - cometStart.x) * cometProgress;
           const headY = cometStart.y + (cometEnd.y - cometStart.y) * cometProgress;
           const headZ = cometStart.z + (cometEnd.z - cometStart.z) * cometProgress;
@@ -1647,6 +2149,11 @@ export function createShootingStarAndComet() {
           const oppDirY = -(cdy / cTravelLen);
           const oppDirZ = -(cdz / cTravelLen);
 
+          // Emisión de polvo estelar brillante en la cabeza y estela del cometa
+          for (let k = 0; k < 3; k++) {
+            spawnCometDust(headX, headY, headZ, oppDirX, oppDirY, oppDirZ);
+          }
+
           const cPosArr = cometTailGeom.attributes.position.array;
           const cColArr = cometTailGeom.attributes.color.array;
 
@@ -1655,8 +2162,8 @@ export function createShootingStarAndComet() {
 
           for (let l = 0; l < cometTailLines; l++) {
             const isDustTail = l % 2 === 0;
-            const spread = (Math.random() - 0.5) * (isDustTail ? 0.42 : 0.16);
-            const tailLength = isDustTail ? 70.0 : 95.0;
+            const spread = (Math.random() - 0.5) * (isDustTail ? 0.45 : 0.20);
+            const tailLength = isDustTail ? 110.0 : 150.0;
 
             let prevX = headX;
             let prevY = headY;
@@ -1664,11 +2171,11 @@ export function createShootingStarAndComet() {
 
             for (let s = 1; s <= cometTailSegs; s++) {
               const u = s / cometTailSegs;
-              const curve = isDustTail ? Math.sin(u * 1.5) * 8.0 : 0;
+              const curve = isDustTail ? Math.sin(u * 1.6) * 12.0 : Math.sin(u * 2.2) * 4.0;
 
-              const currX = headX + oppDirX * (u * tailLength) + spread * (u * 22) + curve;
-              const currY = headY + oppDirY * (u * tailLength) + curve * 0.7;
-              const currZ = headZ + oppDirZ * (u * tailLength) + spread * (u * 22);
+              const currX = headX + oppDirX * (u * tailLength) + spread * (u * 32) + curve;
+              const currY = headY + oppDirY * (u * tailLength) + curve * 0.5;
+              const currZ = headZ + oppDirZ * (u * tailLength) + spread * (u * 32);
 
               cPosArr[pIdx++] = prevX;
               cPosArr[pIdx++] = prevY;
@@ -1678,16 +2185,16 @@ export function createShootingStarAndComet() {
               cPosArr[pIdx++] = currZ;
 
               const tailFade = (1.0 - u) * Math.sin(cometProgress * Math.PI);
-              const r = isDustTail ? 1.0 * tailFade : 0.22 * tailFade;
-              const g = isDustTail ? 0.85 * tailFade : 0.92 * tailFade;
-              const b = isDustTail ? 0.25 * tailFade : 1.0 * tailFade;
+              const r = isDustTail ? 1.0 * tailFade : 0.35 * tailFade;
+              const g = isDustTail ? 0.88 * tailFade : 0.95 * tailFade;
+              const b = isDustTail ? 0.35 * tailFade : 1.0 * tailFade;
 
               cColArr[cIdx++] = r;
               cColArr[cIdx++] = g;
               cColArr[cIdx++] = b;
-              cColArr[cIdx++] = r * 0.8;
-              cColArr[cIdx++] = g * 0.8;
-              cColArr[cIdx++] = b * 0.8;
+              cColArr[cIdx++] = r * 0.85;
+              cColArr[cIdx++] = g * 0.85;
+              cColArr[cIdx++] = b * 0.85;
 
               prevX = currX;
               prevY = currY;
@@ -1697,6 +2204,195 @@ export function createShootingStarAndComet() {
 
           cometTailGeom.attributes.position.needsUpdate = true;
           cometTailGeom.attributes.color.needsUpdate = true;
+        }
+      }
+
+      // ----------------------------------------------------
+      // 3. ACTUALIZACIÓN DE PARTÍCULAS: ASCUAS DE FOGATA Y POLVO DE COMETA
+      // ----------------------------------------------------
+      // A) Ascuas de estrellas caídas ("fueguitos / chispas de fogata")
+      let activeEmberCount = 0;
+      for (let i = 0; i < MAX_EMBER_PARTS; i++) {
+        const p = emberParticles[i];
+        const idx = i * 3;
+        if (p.active) {
+          p.life += delta;
+          if (p.life >= p.maxLife) {
+            p.active = false;
+            emberPosArr[idx] = 0; emberPosArr[idx + 1] = 0; emberPosArr[idx + 2] = 0;
+            emberColArr[idx] = 0; emberColArr[idx + 1] = 0; emberColArr[idx + 2] = 0;
+            continue;
+          }
+          p.vy += 0.35 * delta; // Ascenso térmico como humo y fuego
+          p.x += p.vx * delta;
+          p.y += p.vy * delta;
+          p.z += p.vz * delta;
+
+          const u = p.life / p.maxLife;
+          const fade = Math.sin((1.0 - u) * Math.PI * 0.5);
+
+          // Transición de fuego: amarillo incandescente -> naranja fuego -> rojo rubí carbón
+          let r = 1.0, g = 0.9, b = 0.2;
+          if (u < 0.3) {
+            const t = u / 0.3;
+            r = 1.0;
+            g = THREE.MathUtils.lerp(0.95, 0.58, t);
+            b = THREE.MathUtils.lerp(0.35, 0.08, t);
+          } else if (u < 0.7) {
+            const t = (u - 0.3) / 0.4;
+            r = THREE.MathUtils.lerp(1.0, 0.85, t);
+            g = THREE.MathUtils.lerp(0.58, 0.16, t);
+            b = THREE.MathUtils.lerp(0.08, 0.01, t);
+          } else {
+            const t = (u - 0.7) / 0.3;
+            r = THREE.MathUtils.lerp(0.85, 0.35, t);
+            g = THREE.MathUtils.lerp(0.16, 0.02, t);
+            b = 0.005;
+          }
+
+          emberPosArr[idx]     = p.x;
+          emberPosArr[idx + 1] = p.y;
+          emberPosArr[idx + 2] = p.z;
+          emberColArr[idx]     = r * fade;
+          emberColArr[idx + 1] = g * fade;
+          emberColArr[idx + 2] = b * fade;
+          activeEmberCount++;
+        } else {
+          emberPosArr[idx] = 0; emberPosArr[idx + 1] = 0; emberPosArr[idx + 2] = 0;
+          emberColArr[idx] = 0; emberColArr[idx + 1] = 0; emberColArr[idx + 2] = 0;
+        }
+      }
+      if (activeEmberCount > 0) {
+        emberGeom.attributes.position.needsUpdate = true;
+        emberGeom.attributes.color.needsUpdate = true;
+        emberPoints.visible = true;
+      } else {
+        emberPoints.visible = false;
+      }
+
+      // B) Polvo cósmico del gran cometa
+      let activeDustCount = 0;
+      for (let i = 0; i < MAX_COMET_PARTS; i++) {
+        const p = cometDustParticles[i];
+        const idx = i * 3;
+        if (p.active) {
+          p.life += delta;
+          if (p.life >= p.maxLife) {
+            p.active = false;
+            cometPosArr[idx] = 0; cometPosArr[idx + 1] = 0; cometPosArr[idx + 2] = 0;
+            cometColArr[idx] = 0; cometColArr[idx + 1] = 0; cometColArr[idx + 2] = 0;
+            continue;
+          }
+          p.x += p.vx * delta;
+          p.y += p.vy * delta;
+          p.z += p.vz * delta;
+
+          const u = p.life / p.maxLife;
+          const fade = Math.sin((1.0 - u) * Math.PI * 0.5);
+          const twinkle = 0.85 + Math.sin(p.life * 25.0) * 0.15;
+
+          cometPosArr[idx]     = p.x;
+          cometPosArr[idx + 1] = p.y;
+          cometPosArr[idx + 2] = p.z;
+          cometColArr[idx]     = p.r * fade * twinkle;
+          cometColArr[idx + 1] = p.g * fade * twinkle;
+          cometColArr[idx + 2] = p.b * fade * twinkle;
+          activeDustCount++;
+        } else {
+          cometPosArr[idx] = 0; cometPosArr[idx + 1] = 0; cometPosArr[idx + 2] = 0;
+          cometColArr[idx] = 0; cometColArr[idx + 1] = 0; cometColArr[idx + 2] = 0;
+        }
+      }
+      if (activeDustCount > 0) {
+        cometDustGeom.attributes.position.needsUpdate = true;
+        cometDustGeom.attributes.color.needsUpdate = true;
+        cometDustPoints.visible = true;
+      } else {
+        cometDustPoints.visible = false;
+      }
+    }
+  };
+}
+
+/**
+ * 8. Evento Atmosférico de Niebla Blanca Difuminada
+ * Modula la niebla volumétrica del mundo (scene.fog) creando un velo blanco difuminado
+ * que envuelve y oculta suavemente los árboles a la distancia, como una bruma pura.
+ * Activada al entrar a un claro íntimo y específico en medio del bosque (X = 0, Z = -75, radio 14m).
+ * Permanece densa durante 2 minutos y luego se despeja suavemente.
+ */
+export function createGroundFogSystem() {
+  const group = new THREE.Group();
+
+  let phase = 'idle'; // 'idle' | 'rolling_in' | 'dense' | 'clearing' | 'cooldown'
+  let timer = 0;
+  let fogIntensity = 0.0;
+
+  const DENSE_DURATION = 120.0; // 2 minutos continuos
+  const ROLL_DURATION = 14.0;
+  const CLEAR_DURATION = 16.0;
+  const COOLDOWN_DURATION = 45.0;
+
+  // Claro íntimo y específico en medio del bosque (radio reducido a 14m)
+  const TRIGGER_ZONE = { x: 0, z: -75, radius: 14.0 };
+
+  return {
+    group,
+    get isFogActive() {
+      return phase === 'rolling_in' || phase === 'dense' || phase === 'clearing';
+    },
+    get fogIntensity() {
+      return fogIntensity;
+    },
+    trigger() {
+      if (phase === 'idle' || phase === 'cooldown') {
+        phase = 'rolling_in';
+        timer = 0;
+      }
+    },
+    update(delta, time, nightFactor, playerPos) {
+      // Detección en claro íntimo específico en medio del bosque
+      const inTriggerSpot = (playerPos &&
+        Math.hypot(playerPos.x - TRIGGER_ZONE.x, playerPos.z - TRIGGER_ZONE.z) < TRIGGER_ZONE.radius);
+
+      if (phase === 'idle') {
+        if (inTriggerSpot) {
+          this.trigger();
+        } else {
+          fogIntensity = 0.0;
+          return;
+        }
+      }
+
+      timer += delta;
+
+      if (phase === 'rolling_in') {
+        const u = Math.min(1.0, timer / ROLL_DURATION);
+        fogIntensity = THREE.MathUtils.smoothstep(u, 0, 1);
+        if (timer >= ROLL_DURATION) {
+          phase = 'dense';
+          timer = 0;
+          fogIntensity = 1.0;
+        }
+      } else if (phase === 'dense') {
+        fogIntensity = 1.0;
+        if (timer >= DENSE_DURATION) {
+          phase = 'clearing';
+          timer = 0;
+        }
+      } else if (phase === 'clearing') {
+        const u = Math.min(1.0, timer / CLEAR_DURATION);
+        fogIntensity = 1.0 - THREE.MathUtils.smoothstep(u, 0, 1);
+        if (timer >= CLEAR_DURATION) {
+          phase = 'cooldown';
+          timer = 0;
+          fogIntensity = 0.0;
+        }
+      } else if (phase === 'cooldown') {
+        fogIntensity = 0.0;
+        if (!inTriggerSpot || timer >= COOLDOWN_DURATION) {
+          phase = 'idle';
+          timer = 0;
         }
       }
     }
